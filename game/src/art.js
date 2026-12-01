@@ -640,6 +640,15 @@ export function drawIcon(g, id, x, y, s) {
       g.fillStyle = '#efe6d0'; g.beginPath(); g.roundRect(-7, -4, 14, 8, 3); g.fill(); g.stroke();
       g.fillStyle = '#b8403a'; g.fillRect(-1.2, -3, 2.4, 6); g.fillRect(-3, -1.2, 6, 2.4);
       break;
+    case 'bogwater': case 'water': {
+      // a horn cup: bog water brown and cloudy, boiled water clear with a curl of steam
+      g.fillStyle = '#d9c9a0'; g.beginPath(); g.moveTo(-6, -5); g.lineTo(6, -5); g.lineTo(4, 7); g.quadraticCurveTo(0, 9, -4, 7); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = id === 'water' ? '#8fd0e8' : '#7a6a44'; g.beginPath(); g.ellipse(0, -4.6, 5.4, 1.8, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(120,90,50,0.5)'; g.fillRect(-5, 1, 10, 1.4);
+      if (id === 'water') { g.strokeStyle = 'rgba(243,232,210,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -7); g.quadraticCurveTo(-3, -9.5, 0, -11); g.quadraticCurveTo(2.5, -12.5, 0.5, -14); g.stroke(); }
+      else { g.fillStyle = '#5a7a3a'; g.beginPath(); g.arc(-2, -4.8, 1.1, 0, TAU); g.arc(2.4, -4.4, 0.8, 0, TAU); g.fill(); }
+      break;
+    }
     case 'palisade': case 'stakes': case 'lantern': case 'rack': case 'hearth':
       drawStructureIcon(g, id);
       break;

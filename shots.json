@@ -1,6 +1,6 @@
 [
-  { "name": "1-night.jpg", "query": "?shot=night&seed=7", "note": "cover: night 3 in driving rain, a hound lunging into the torchlight, the fire-or-wall banner" },
+  { "name": "1-night.jpg", "query": "?shot=night&seed=7", "note": "cover: night 3 in driving rain, a hound lunging into the torchlight, the fire-or-wall banner, four needs" },
   { "name": "2-day.jpg", "query": "?shot=day&seed=7", "note": "midday, day 2: cutting peat at the bog, an adder reared, the craft board open" },
-  { "name": "3-almanac.jpg", "query": "?shot=almanac&seed=7", "note": "the keeper's almanac (J) at dusk on day 4: bestiary with counters, recipes, builds, the seven nights, fuel" },
+  { "name": "3-chart.jpg", "query": "?shot=chart&seed=7", "note": "the keeper's chart (M): five named grounds, the walked moor unfogged, every creature abroad" },
   { "name": "4-won.jpg", "query": "?shot=won&seed=7", "note": "the seventh dawn: the run's ledger over the camp" }
 ]

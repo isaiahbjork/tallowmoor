@@ -12,7 +12,8 @@ export function lightRadius(l, t) {
 /** Draw the darkness layer and the light pools over the scene already drawn in screen space. */
 export function drawLighting(g, game, view, cam) {
   const c = game.clockNow;
-  const night = c.dark;
+  // a moonlit dark, not a black one: hounds and heather still read at the edge of the light
+  const night = c.dark * 0.72;
   const t = game.time;
   if (!dark || dark.width !== Math.ceil(view.w / 2) || dark.height !== Math.ceil(view.h / 2)) {
     dark = document.createElement('canvas');

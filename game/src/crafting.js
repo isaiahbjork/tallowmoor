@@ -16,6 +16,8 @@ export const ITEMS = {
   spear: { name: 'Ash spear', short: 'SPEAR', stack: 1, tool: true, dmg: 26, reach: 1.45, note: 'Long reach, 26 dmg' },
   torch: { name: 'Torch', short: 'TORCH', stack: 1, tool: true, dmg: 10, burn: 75, light: 120, note: 'Hounds keep back' },
   bandage: { name: 'Bandage', short: 'BANDAGE', stack: 5, heal: 32, note: 'Use: health +32' },
+  bogwater: { name: 'Bog water', short: 'BOG WATER', stack: 5, drink: 26, harm: 4, note: 'Drink raw: +26, sickens' },
+  water: { name: 'Boiled water', short: 'BOILED', stack: 5, drink: 40, note: 'Drink: thirst +40' },
 };
 
 export const RECIPES = [
@@ -23,6 +25,7 @@ export const RECIPES = [
   { id: 'spear', out: 'spear', n: 1, cost: { wood: 3, stone: 1 }, why: 'reach + 26 dmg' },
   { id: 'torch', out: 'torch', n: 1, cost: { wood: 1, reed: 1 }, why: 'carried light 75 s' },
   { id: 'cook', out: 'cooked', n: 1, cost: { meat: 1 }, hearth: true, why: '+38 hunger, not +12' },
+  { id: 'boil', out: 'water', n: 1, cost: { bogwater: 1 }, hearth: true, why: '+40 thirst, no fever' },
   { id: 'tallow', out: 'tallow', n: 1, cost: { fat: 2 }, hearth: true, why: 'lantern fuel' },
   { id: 'bandage', out: 'bandage', n: 1, cost: { reed: 2, tallow: 1 }, why: 'health +32' },
 ];

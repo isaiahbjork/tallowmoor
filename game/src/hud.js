@@ -55,9 +55,12 @@ function vitalGlyph(g, kind, x, y, col) {
     g.beginPath(); g.arc(5.4, 1.4, 1.1, 0, Math.PI * 2); g.arc(5.2, 3.0, 1.1, 0, Math.PI * 2);
   } else if (kind === 'flame') {
     g.moveTo(0, -5.5); g.quadraticCurveTo(5, -0.5, 3.4, 2.8); g.quadraticCurveTo(1.6, 5.4, 0, 5); g.quadraticCurveTo(-4.2, 4.4, -3.6, 0.6); g.quadraticCurveTo(-3, -2, 0, -5.5);
+  } else if (kind === 'drop') {
+    g.moveTo(0, -5.6); g.bezierCurveTo(2, -2.6, 4.4, 0, 4.4, 1.8); g.arc(0, 1.8, 4.4, 0, Math.PI); g.bezierCurveTo(-4.4, 0, -2, -2.6, 0, -5.6);
   }
   g.fill();
   if (kind === 'flame') { g.fillStyle = '#ffe9a8'; g.beginPath(); g.ellipse(0, 2.2, 1.5, 2.3, 0, 0, Math.PI * 2); g.fill(); }
+  if (kind === 'drop') { g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(-1.6, 1.4, 1, 1.8, 0.4, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
 
@@ -84,7 +87,7 @@ function shade(hex, k) {
 /** Top left: health, hunger, warmth and stamina, each with its number and what is moving it. */
 export function drawVitals(g, game) {
   const p = game.player;
-  const x = 10, y = 10, w = 214, h = 102;
+  const x = 10, y = 10, w = 214, h = 124;
   panel(g, x, y, w, h);
   text(g, 'THE KEEPER', x + 11, y + 16, F(700, 10.5), GOLD);
   const status = p.lit ? 'IN THE LIGHT' : game.clockNow.isNight ? 'IN THE DARK' : 'ON THE MOOR';
@@ -93,6 +96,7 @@ export function drawVitals(g, game) {
   const rows = [
     ['heart', 'HEALTH', p.hp, '#e0503e', p.rates.hp, p.sick > 0 ? 'SICK' : ''],
     ['food', 'HUNGER', p.hunger, '#e2a23e', p.rates.hunger, ''],
+    ['drop', 'THIRST', p.thirst, '#5fb4d8', p.rates.thirst, p.rates.thirst > 0 ? 'RAIN' : p.rates.warmth > 1 ? 'FIRE DRIES YOU' : ''],
     ['flame', 'WARMTH', p.warmth, p.warmth < 30 ? '#7fb0e8' : '#ff8a3c', p.rates.warmth, warmWhy],
   ];
   rows.forEach(([glyph, label, v, col, rate, why], i) => {
@@ -152,10 +156,10 @@ export function drawMap(g, game, view) {
   g.save();
   g.beginPath(); g.roundRect(x + 5, y + 5, s - 10, s - 10, 3); g.clip();
   const sc = WORLD.groundScale;
-  g.globalAlpha = 0.95;
+  g.filter = 'brightness(1.2) saturate(1.15)';
   g.drawImage(game.world.ground, (p.x - r) / sc, (p.y - r) / sc, (2 * r) / sc, (2 * r) / sc, x + 5, y + 5, s - 10, s - 10);
-  g.globalAlpha = 1;
-  g.fillStyle = `rgba(6,10,24,${game.clockNow.dark * 0.55})`; g.fillRect(x, y, s, s);
+  g.filter = 'none';
+  g.fillStyle = `rgba(6,10,24,${game.clockNow.dark * 0.3})`; g.fillRect(x, y, s, s);
   const toMap = (wx, wy) => [x + s / 2 + ((wx - p.x) / r) * (s - 10) / 2, y + s / 2 + ((wy - p.y) / r) * (s - 10) / 2];
   for (const st of game.world.stones) { const [mx, my] = toMap(st.x, st.y); g.fillStyle = '#d8d2c4'; g.fillRect(mx - 1, my - 1.5, 2, 3); }
   for (const st of game.structures) {
@@ -253,7 +257,7 @@ function tick(g, x, y, done) {
 
 /** Left: today's or tonight's checklist, each line with its live progress. */
 export function drawObjectives(g, game, list) {
-  const x = 10, y = 120, w = 196, h = 27 + list.items.length * 14;
+  const x = 10, y = 142, w = 196, h = 27 + list.items.length * 14;
   panel(g, x, y, w, h, 0.8);
   text(g, list.title, x + 10, y + 16, SERIF(700, 11.5, true), CREAM);
   const done = list.items.filter((i) => i.done).length;
@@ -301,7 +305,7 @@ export function drawCraftCard(g, game, view) {
   text(g, 'C · CRAFT', x + 10, y + 16, F(700, 11), GOLD);
   text(g, 'B · BUILD', x + w - 10, y + 16, F(700, 11), GOLD, 'right');
   const near = !!nearestHearth(game, 70);
-  const show = ['torch', 'spear', 'cook', 'bandage'];
+  const show = ['torch', 'boil', 'cook', 'bandage'];
   show.forEach((id, i) => {
     const r = RECIPES.find((q) => q.id === id);
     const ok = canCraft(game.pack, r, near);
@@ -330,9 +334,12 @@ export function drawCallouts(g, game) {
   for (const c of game.creatures) {
     if (c.dead || c.kind === 'hare') continue;
     const d = Math.round(Math.hypot(c.x - p.x, c.y - p.y) / 10);
-    tags.push({ ax: c.x, ay: c.y - THREAT_LIFT[c.kind], title: `${c.alpha ? 'OLD BLACKMUZZLE' : THREAT_NAMES[c.kind]} · ${d} m`, sub: c.intent, color: THREAT_COLORS[c.kind], hp: c.hp < c.max ? c.hp / c.max : null });
+    tags.push({ ax: c.x, ay: c.y - THREAT_LIFT[c.kind] * (c.alpha ? 1.7 : 1), title: `${c.alpha ? 'OLD BLACKMUZZLE' : THREAT_NAMES[c.kind]} · ${d} m`, sub: c.intent, color: THREAT_COLORS[c.kind], hp: c.hp < c.max ? c.hp / c.max : null });
   }
+  // in a fight the camp's calm tags step back: only a low fire, a broken wall or a dark lantern speaks up
+  const fight = game.creatures.some((c) => !c.dead && (c.kind === 'hound' || c.kind === 'wraith') && Math.hypot(c.x - p.x, c.y - p.y) < 200);
   for (const s of game.structures) {
+    if (fight && (s.kind === 'rack' || (s.kind === 'lantern' && s.fuel > 0) || (s.kind === 'hearth' && s.fuel > 45))) continue;
     if (s.kind === 'hearth') tags.push({ ax: s.x, ay: s.y + 30, title: s.fuel > 0 ? `HEARTH · ${Math.ceil(s.fuel)} s` : 'HEARTH · COLD', sub: s.fuel > 0 && s.fuel < 45 ? 'F · FEED IT' : '', color: s.fuel > 45 ? GOLD : RED, small: true, below: true });
     if (s.kind === 'palisade' && s.hp < s.max) tags.push({ ax: s.x, ay: s.y - 34, title: `WALL ${Math.ceil(s.hp)}/${s.max}`, sub: '', color: '#e0b080', small: true });
     if (s.kind === 'rack' && (s.wet || s.dry)) tags.push({ ax: s.x, ay: s.y - 32, title: `DRYING ${s.wet} · DRY ${s.dry}`, sub: s.dry ? 'E · TAKE' : '', color: '#d8b890', small: true });
@@ -391,8 +398,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function hudPanels(game, W, H) {
   const boards = game.ui.craftOpen || game.ui.buildOpen;
   return [
-    [10, 10, 224, 112], [10, 120, 206, 204], [W / 2 - 118, 10, W / 2 + 118, 60],
-    [W - 126, 10, W - 10, 142], boards ? [W - 310, 150, W - 10, 392] : [W - 198, 150, W - 10, 240],
+    [10, 10, 224, 134], [10, 142, 206, 226], [W / 2 - 118, 10, W / 2 + 118, 60],
+    [W - 126, 10, W - 10, 142], boards ? [W - 310, 150, W - 10, 422] : [W - 198, 150, W - 10, 240],
     [10, H - 108, 206, H - 12], [W - 208, H - 108, W - 10, H - 12], [W / 2 - 172, H - 98, W / 2 + 172, H - 12],
   ];
 }
@@ -470,8 +477,27 @@ export function drawBanner(g, game, view) {
   g.restore();
 }
 
+/** When Old Blackmuzzle is near, his name and hide take the place of the hint under the dial. */
+export function drawBossBar(g, game, view) {
+  const p = game.player;
+  const a = game.creatures.find((c) => c.alpha && !c.dead && Math.hypot(c.x - p.x, c.y - p.y) < 700);
+  if (!a) return false;
+  const w = 300, x = view.w / 2 - w / 2, y = 64;
+  panel(g, x, y, w, 40, 0.9);
+  text(g, 'Old Blackmuzzle', x + 12, y + 17, SERIF(800, 14), '#ff8a6a');
+  text(g, 'THE PACK\'S ALPHA · NO TORCH TURNS HIM', x + w - 12, y + 16, F(700, 8.5), DIM, 'right');
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x + 12, y + 24, w - 64, 8);
+  const k = Math.max(0, a.hp / a.max);
+  const grd = g.createLinearGradient(x + 12, 0, x + 12 + (w - 64) * k, 0);
+  grd.addColorStop(0, '#8a1e16'); grd.addColorStop(1, '#ff5a3a');
+  g.fillStyle = grd; g.fillRect(x + 12, y + 24, (w - 64) * k, 8);
+  g.fillStyle = 'rgba(0,0,0,0.5)'; for (let i = 1; i < 14; i++) g.fillRect(x + 12 + i * (w - 64) / 14, y + 24, 1, 8);
+  text(g, `${Math.ceil(a.hp)}/${a.max}`, x + w - 12, y + 32, F(700, 10), CREAM, 'right');
+  return true;
+}
+
 export function drawHint(g, game, view) {
-  if (!game.hint) return;
+  if (drawBossBar(g, game, view) || !game.hint) return;
   // the context prompt sits under the night dial, a dark pill with a brass edge
   g.font = F(700, 10.5);
   const w = g.measureText(game.hint).width + 22, x = view.w / 2 - w / 2, y = 66;
@@ -481,7 +507,7 @@ export function drawHint(g, game, view) {
 }
 
 export function drawControls(g, view) {
-  text(g, 'WASD MOVE · CLICK GATHER / STRIKE · SPACE ROLL · SHIFT RUN · F FEED · E USE · C CRAFT · B BUILD · J ALMANAC · 1–8 PACK', view.w / 2, view.h - 5, F(600, 8.5), 'rgba(243,232,210,0.55)', 'center');
+  text(g, 'WASD MOVE · CLICK GATHER / STRIKE · SPACE ROLL · SHIFT RUN · F FEED · E USE · C CRAFT · B BUILD · J ALMANAC · M CHART · 1–8 PACK', view.w / 2, view.h - 5, F(600, 8.5), 'rgba(243,232,210,0.55)', 'center');
 }
 
 /** The craft board (C): every recipe with its icon, cost and what it saves; number keys make one. */

@@ -1,5 +1,5 @@
-// survivor.js — the keeper: walking, sprinting and the dodge roll; health, hunger, warmth and stamina;
-// and the swing that chops birch, cuts peat, picks bilberries or strikes whatever is closing in.
+// survivor.js — the keeper: walking, sprinting and the dodge roll; health, hunger, thirst, warmth and
+// stamina; and the swing that chops birch, cuts peat, scoops bog water or strikes whatever is closing in.
 
 import { ITEMS, addItem, selected, takeItem } from './crafting.js';
 import { NODE_KINDS } from './moor.js';
@@ -13,9 +13,9 @@ const WORK = { birch: 2, stone: 3, peatbank: 2, reeds: 1, bilberry: 1 };
 export function makeSurvivor(x, y) {
   return {
     x, y, vx: 0, vy: 0, face: 0, aim: 0, r: 9,
-    hp: 100, hunger: 82, warmth: 90, stamina: 100,
+    hp: 100, hunger: 82, thirst: 80, warmth: 90, stamina: 100,
     swing: 0, swingDir: 0, cool: 0, hurt: 0, roll: 0, rollDir: 0, step: 0,
-    sick: 0, rates: { hunger: 0, warmth: 0, hp: 0 }, cause: '', alive: true, lit: false,
+    sick: 0, rates: { hunger: 0, thirst: 0, warmth: 0, hp: 0 }, cause: '', alive: true, lit: false,
   };
 }
 
@@ -66,6 +66,9 @@ export function stepSurvivor(game, dt) {
   p.lit = !!light;
   const nearFire = game.lights.some((l) => l.warm >= 1 && Math.hypot(l.x - p.x, l.y - p.y) < l.r * 0.7);
   const hungerRate = -(0.2 + (sprinting ? 0.25 : 0));
+  // the fire that warms you dries you out; rain in the open chills you but wets your mouth
+  let thirstRate = -(0.24 + (sprinting ? 0.2 : 0)) - (nearFire ? 0.14 : 0);
+  if (game.weather.rain > 0.3 && !nearFire) thirstRate += 0.3 * game.weather.rain;
   let warmRate = clock.isNight ? -1.0 : clock.phase === 'DUSK' ? -0.4 : 0.35;
   warmRate -= game.weather.rain * 1.1;
   if (terrain.band === 'water') warmRate -= 2.5;
@@ -74,14 +77,16 @@ export function stepSurvivor(game, dt) {
   let hpRate = 0;
   if (p.hunger <= 0) hpRate -= 1.1;
   if (p.warmth <= 0) hpRate -= 1.5;
+  if (p.thirst <= 0) hpRate -= 1.3;
   if (p.sick > 0) { hpRate -= 0.8; p.sick -= dt; }
-  if (p.hunger > 55 && p.warmth > 40 && p.sick <= 0) hpRate += 0.45;
+  if (p.hunger > 55 && p.thirst > 35 && p.warmth > 40 && p.sick <= 0) hpRate += 0.45;
   p.hunger = Math.max(0, Math.min(100, p.hunger + hungerRate * dt));
+  p.thirst = Math.max(0, Math.min(100, p.thirst + thirstRate * dt));
   p.warmth = Math.max(0, Math.min(100, p.warmth + warmRate * dt));
   p.hp = Math.max(0, Math.min(100, p.hp + hpRate * dt));
-  p.rates = { hunger: hungerRate, warmth: warmRate, hp: hpRate };
+  p.rates = { hunger: hungerRate, thirst: thirstRate, warmth: warmRate, hp: hpRate };
   if (p.hurt > 0) p.hurt -= dt;
-  if (p.hp <= 0) { p.alive = false; p.cause = p.cause || (p.warmth <= 0 ? 'the cold took you' : p.hunger <= 0 ? 'hunger took you' : 'the moor took you'); }
+  if (p.hp <= 0) { p.alive = false; p.cause = p.cause || (p.warmth <= 0 ? 'the cold took you' : p.thirst <= 0 ? 'thirst took you' : p.hunger <= 0 ? 'hunger took you' : 'the moor took you'); }
 
   // --- the held item: torches burn down while held
   const held = selected(game.pack);
@@ -99,9 +104,10 @@ export function stepSurvivor(game, dt) {
 function useHeld(game) {
   const p = game.player, held = selected(game.pack);
   const def = held ? ITEMS[held.id] : null;
-  if (def && (def.food || def.heal)) {
+  if (def && (def.food || def.heal || def.drink)) {
     takeItem(game.pack, held.id, 1);
     if (def.food) { p.hunger = Math.min(100, p.hunger + def.food); popText(game, p.x, p.y - 30, `+${def.food} HUNGER`, '#f2c060'); }
+    if (def.drink) { p.thirst = Math.min(100, p.thirst + def.drink); popText(game, p.x, p.y - 30, `+${def.drink} THIRST`, '#8fd0e8'); }
     if (def.harm) { p.sick = 6; popText(game, p.x + 18, p.y - 18, 'SICK', '#a8c060'); }
     if (def.heal) { p.hp = Math.min(100, p.hp + def.heal); popText(game, p.x, p.y - 30, `+${def.heal} HEALTH`, '#ff7a6a'); }
     sfx('eat'); p.cool = 0.5; return;
@@ -126,8 +132,21 @@ function useHeld(game) {
     const da = Math.abs(angleDiff(Math.atan2(n.y - p.y, n.x - p.x), p.aim));
     if (d < 30 + n.r && (da < 1.2 || d < n.r + 10) && d < bd) { node = n; bd = d; }
   }
-  if (!node) { sfx('whiff'); return; }
+  if (!node) { if (!scoopWater(game)) sfx('whiff'); return; }
   gatherFrom(game, node, held);
+}
+
+/** A blow at the bog's edge fills a horn cup: water to drink raw (and sicken) or boil at the hearth. */
+function scoopWater(game) {
+  const p = game.player;
+  const wx = p.x + Math.cos(p.aim) * 30, wy = p.y + Math.sin(p.aim) * 30;
+  if (game.terrain(wx, wy).band !== 'water' && game.terrain(p.x, p.y).band !== 'water') return false;
+  sfx('squelch');
+  if (addItem(game.pack, 'bogwater', 1)) { popText(game, wx, wy - 24, 'PACK FULL', '#ff8c6a'); return true; }
+  popText(game, wx, wy - 24, '+1 BOG WATER', '#a8dcef');
+  burst(game, wx, wy, 'reeds', 4);
+  game.stats.gathered++;
+  return true;
 }
 
 /** One blow on a node: work accrues, and every WORK blows the node gives its yield. */

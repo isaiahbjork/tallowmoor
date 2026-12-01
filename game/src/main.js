@@ -16,6 +16,7 @@ import { makeInput } from './input.js';
 import { initSound, sfx, stepSound, toggleMute } from './sound.js';
 import { currentObjectives, threatAnswers } from './objectives.js';
 import { drawAlmanac } from './almanac.js';
+import { drawChart, stepChart } from './chart.js';
 import { setupShot } from './shots.js';
 
 const canvas = document.getElementById('moor');
@@ -63,7 +64,7 @@ export function banner(game, title, sub, color, life = 4) {
 export function step(game, dt) {
   game.time += dt;
   if (game.banner) { game.banner.t += dt; if (game.banner.t > game.banner.life) game.banner = null; }
-  if (game.mode !== 'play' || game.ui.almanac) return;
+  if (game.mode !== 'play' || game.ui.almanac || game.ui.chart) return;
   if (game.hitstop > 0) { game.hitstop -= dt; return; }
   game.clock.t += dt;
   game.clockNow = readClock(game.clock);
@@ -76,6 +77,7 @@ export function step(game, dt) {
   if (held && held.id === 'torch') game.lights.push({ x: game.player.x, y: game.player.y - 14, r: ITEMS.torch.light, warm: 0.8, flicker: 1.2, src: null });
   handleKeys(game);
   stepSurvivor(game, dt);
+  stepChart(game);
   stepCreatures(game, dt);
   stepSpawner(game, dt);
   stepStructures(game, dt);
@@ -289,6 +291,7 @@ function renderHud(game) {
   if (game.ui.buildOpen) hud.drawBuildBoard(g, game, view);
   hud.drawControls(g, view);
   if (game.ui.almanac) drawAlmanac(g, game, view);
+  if (game.ui.chart) drawChart(g, game, view);
   if (game.mode === 'pause') hud.drawScreen(g, game, view, 'pause');
   if (game.mode === 'dead') hud.drawScreen(g, game, view, 'dead');
   if (game.mode === 'won') hud.drawScreen(g, game, view, 'won');
@@ -332,10 +335,11 @@ async function boot() {
     else if ((game.mode === 'dead' || game.mode === 'won') && inp.pressed('Enter')) { const input = game.input; game = newGame((game.seed * 31 + 7) % 100000); game.input = input; game.mode = 'play'; }
     else if ((inp.pressed('KeyP') || (inp.pressed('Escape') && !game.ui.buildKind && !game.ui.craftOpen && !game.ui.buildOpen)) && (game.mode === 'play' || game.mode === 'pause')) game.mode = game.mode === 'play' ? 'pause' : 'play';
     else if (inp.pressed('Escape')) { game.ui.craftOpen = false; game.ui.buildOpen = false; }
-    if (inp.pressed('KeyM')) toggleMute();
-    // the almanac pauses the moor while it is open; J opens and closes it, Escape closes it
-    if (game.mode === 'play' && inp.pressed('KeyJ')) game.ui.almanac = !game.ui.almanac;
-    else if (game.ui.almanac && inp.pressed('Escape')) game.ui.almanac = false;
+    if (inp.pressed('KeyN')) toggleMute();
+    // the almanac (J) and the chart (M) pause the moor while open; the same key or Escape closes them
+    if (game.mode === 'play' && inp.pressed('KeyJ')) { game.ui.almanac = !game.ui.almanac; game.ui.chart = false; }
+    else if (game.mode === 'play' && inp.pressed('KeyM')) { game.ui.chart = !game.ui.chart; game.ui.almanac = false; }
+    else if ((game.ui.almanac || game.ui.chart) && inp.pressed('Escape')) { game.ui.almanac = false; game.ui.chart = false; }
     step(game, dt);
     stepSound(game);
     render(game);

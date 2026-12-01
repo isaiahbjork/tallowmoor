@@ -16,7 +16,7 @@ const BESTIARY = [
   { kind: 'wraith', name: 'PEAT WRAITH', col: '#bcd6ff', meta: 'NIGHT 2 ON · 60 HP · DRINKS FUEL', habit: 'Drifts to the nearest flame and drinks it dry.', answers: ['TORCH ×3 DMG', 'A FED FIRE'] },
   { kind: 'adder', name: 'BOG ADDER', col: '#d8e07a', meta: 'BY DAY · IN HEATHER · BITE 8 + POISON', habit: 'Coils unseen, rears at seven metres, strikes at three.', answers: ['SPEAR REACH', 'ROLL CLEAR'] },
   { kind: 'hare', name: 'MOOR HARE', col: '#dcc8a4', meta: 'BY DAY · 8 HP · BOLTS', habit: 'Meat to roast at the hearth, fat to render to tallow.', answers: ['SPEAR', 'AXE'] },
-  { kind: 'alpha', name: 'OLD BLACKMUZZLE', col: '#ff5a3a', meta: 'NIGHT 7 · 140 HP · BITE 22', habit: 'The pack\'s alpha. Walks into the light; no torch turns him.', answers: ['STAKES', 'SPEAR', 'THE RING WHOLE'] },
+  { kind: 'alpha', name: 'OLD BLACKMUZZLE', col: '#ff5a3a', meta: 'NIGHT 7 · 140 HP · BITE 22', habit: 'The pack\'s alpha. No torch turns him.', answers: ['STAKES', 'SPEAR', 'THE RING WHOLE'] },
 ];
 
 const NIGHTS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
@@ -125,15 +125,22 @@ export function drawAlmanac(g, game, view) {
     text(g, `${n.hounds} hounds${n.wraiths ? ` · ${n.wraiths} wraith${n.wraiths > 1 ? 's' : ''}` : ''}`, nx + 24, y + 9, F(700, 10), CREAM);
     text(g, n.boss ? 'and Old Blackmuzzle' : n.n === 1 ? 'learn the edge of the light' : n.n === 2 ? 'the first wraith walks' : n.n === 5 ? 'two wraiths: guard the fuel' : 'they come sooner each night', nx + 24, y + 19, SERIF(500, 8, true), n.boss ? '#ff8a6a' : GOLD);
   });
+  // every thing the moor gives has two uses, and the keeper gets only one of them
   const fy = by + 12 + 7 * 25 + 14;
-  heading(g, 'FUEL · SECONDS OF FIRE', nx, fy, nw);
-  [['wood', 'Birch log', FUEL.wood], ['drypeat', 'Dry peat', FUEL.drypeat], ['peat', 'Wet peat', FUEL.peat], ['tallow', 'Tallow, in a lantern', 90]].forEach(([id, name, s], i) => {
-    const y = fy + 12 + i * 17;
-    drawIcon(g, id, nx + 6, y + 5, 7);
-    text(g, name, nx + 19, y + 8, F(600, 9.5), CREAM);
-    text(g, `${s} s`, nx + nw, y + 8, F(700, 9.5), GOLD, 'right');
+  heading(g, 'TWO USES · YOU GET ONE', nx, fy, nw);
+  [
+    ['wood', 'Birch log', `${FUEL.wood} s of fire`, '⅓ of a wall'],
+    ['peat', 'Wet peat', `${FUEL.peat} s now`, `dry it: ${FUEL.drypeat} s`],
+    ['tallow', 'Tallow', '90 s of lantern', 'a bandage, +32'],
+    ['meat', 'Raw hare', '+12 now, sickens', 'roast it: +38'],
+  ].forEach(([id, name, a, b], i) => {
+    const y = fy + 12 + i * 26;
+    drawIcon(g, id, nx + 6, y + 6, 7);
+    text(g, name, nx + 18, y + 9, F(700, 10), CREAM);
+    text(g, a, nx + 18, y + 20, F(600, 8.5), '#ffcf8a');
+    g.font = F(600, 8.5); const aw = g.measureText(a).width;
+    text(g, 'or', nx + 24 + aw, y + 20, SERIF(500, 8, true), DIM);
+    text(g, b, nx + 36 + aw, y + 20, F(600, 8.5), '#a9d38a');
   });
-  const wy = fy + 12 + 4 * 17 + 10;
-  text(g, 'WEATHER: clear · mist · moor fog · driving rain', nx, wy, F(600, 8.5), DIM);
-  text(g, 'rain burns the fire faster and chills the keeper', nx, wy + 11, SERIF(500, 8, true), GOLD);
+  text(g, 'Rain burns the fire faster and chills the keeper.', nx, fy + 12 + 4 * 26 + 8, SERIF(500, 8, true), GOLD);
 }
