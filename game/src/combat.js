@@ -69,10 +69,23 @@ export function drawPops(g, game) {
   g.textAlign = 'center';
   for (const p of game.pops) {
     const k = p.t / p.life;
+    if (p.big) {
+      // a hit lands at once, oversized, then settles: set in Fraunces italic with a hot rim, tilted a touch
+      const punch = 1 - Math.min(1, k * 5);
+      const size = 19 + punch * 9;
+      g.globalAlpha = Math.max(0, 1 - Math.max(0, (k - 0.6) / 0.4));
+      g.save(); g.translate(p.x, p.y); g.rotate(-0.08);
+      g.font = `italic 900 ${size}px "Fraunces"`;
+      g.lineJoin = 'round';
+      g.lineWidth = 6; g.strokeStyle = 'rgba(16,10,8,0.9)'; g.strokeText(p.text, 0, 0);
+      g.lineWidth = 2.2; g.strokeStyle = 'rgba(255,120,60,0.55)'; g.strokeText(p.text, 0, 0);
+      g.fillStyle = p.color; g.fillText(p.text, 0, 0);
+      g.restore();
+      continue;
+    }
     const a = k < 0.1 ? k / 0.1 : 1 - Math.max(0, (k - 0.6) / 0.4);
-    const size = p.big ? 15 + (1 - Math.min(1, k * 4)) * 6 : 12;
     g.globalAlpha = Math.max(0, a);
-    g.font = `700 ${size}px "Barlow Condensed"`;
+    g.font = '700 12px "Barlow Condensed"';
     g.lineWidth = 3.2; g.strokeStyle = 'rgba(16,12,10,0.85)';
     g.strokeText(p.text, p.x, p.y);
     g.fillStyle = p.color;

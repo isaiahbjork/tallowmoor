@@ -65,10 +65,14 @@ const SCENES = {
     p.aim = Math.atan2(a.y - p.y, a.x - p.x); p.swing = 0.14; p.swingDir = p.aim;
     a.x = p.x + 40; a.y = p.y - 8; a.state = 'lunge';
     hitCreature(game, a, 26, p.aim, 'torch'); a.state = 'lunge'; a.intent = 'LUNGING · TORCH-BURNED'; a.flash = 0;
-    burst(game, a.x - 8, a.y - 10, 'spark', 14);
-    popText(game, rack.x, rack.y - 44, '+2 DRY PEAT', '#fff1c8');
-    for (let i = 0; i < 3; i++) api.step(game, 1 / 60);
+    burst(game, p.x + 20, p.y - 4, 'spark', 10);
+    // past the hit-stop and a few frames on, so the number has landed and the sparks have flown
     game.hitstop = 0;
+    for (let i = 0; i < 5; i++) api.step(game, 1 / 60);
+    // the hound's own tag sits above it, so the number reads in the clear ground just below
+    const hit = game.pops.find((q) => q.big);
+    if (hit) { hit.x = p.x + 50; hit.y = p.y + 22; }
+    a.intent = 'LUNGING · TORCH-BURNED'; a.state = 'lunge'; a.face = Math.PI; a.vx = 0; a.vy = 0;
     game.flash = 0;
     a.x = p.x + 38; a.y = p.y - 8;
     chewer.x = CAMP.x - 112; chewer.y = CAMP.y + 24; chewer.intent = 'CHEWING THE WALL'; chewer.face = 0; chewer.state = 'windup';
