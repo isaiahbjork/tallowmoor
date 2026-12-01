@@ -347,7 +347,8 @@ export function drawCallouts(g, game) {
     for (let k = 0; k < 8; k++) {
       const hitR = placed.find((q) => Math.abs(q.x - t.x) < (q.w + t.w) / 2 + 2 && Math.abs((q.y - q.h / 2) - (t.y - t.h / 2)) < (q.h + t.h) / 2 + 2);
       if (!hitR) break;
-      t.y = hitR.y - hitR.h - 3;
+      // a tag hung below its thing (the hearth's) steps further down, never up over the flame
+      t.y = t.below ? hitR.y + t.h + 3 : hitR.y - hitR.h - 3;
     }
     placed.push(t);
   }
