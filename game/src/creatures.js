@@ -97,7 +97,8 @@ function stepHound(game, c, dt) {
     if (c.timer <= 0) c.state = 'prowl';
     return;
   }
-  if (inFire && c.state !== 'lunge') { c.state = 'flee'; c.timer = 1.2; sfx('yelp'); return; }
+  // the light turns an ordinary hound; Old Blackmuzzle walks into it
+  if (inFire && c.state !== 'lunge' && !c.alpha) { c.state = 'flee'; c.timer = 1.2; sfx('yelp'); return; }
   if (c.state === 'windup') {
     c.timer -= dt; c.vx *= 0.8; c.vy *= 0.8; c.intent = 'ABOUT TO LUNGE';
     if (c.timer <= 0) { c.state = 'lunge'; c.timer = 0.38; const a = Math.atan2(p.y - c.y, p.x - c.x); c.vx = Math.cos(a) * 330; c.vy = Math.sin(a) * 330; sfx('snarl'); }
@@ -105,7 +106,7 @@ function stepHound(game, c, dt) {
   }
   if (c.state === 'lunge') {
     c.timer -= dt; c.intent = 'LUNGING';
-    if (d < c.r + p.r + 6) { if (hurtSurvivor(game, k.dmg, c.x, c.y, 'a moorhound took you')) { c.state = 'circle'; c.timer = 1.6; } }
+    if (d < c.r + p.r + 6) { if (hurtSurvivor(game, c.alpha ? 22 : k.dmg, c.x, c.y, c.alpha ? 'Old Blackmuzzle took you' : 'a moorhound took you')) { c.state = 'circle'; c.timer = 1.6; } }
     if (c.timer <= 0) { c.state = 'circle'; c.timer = 1.4 + c.seed; }
     return;
   }
@@ -180,14 +181,14 @@ export function damage(game, c, dmg, fromA, tool) {
   c.vx += Math.cos(fromA) * 260; c.vy += Math.sin(fromA) * 260;
   popText(game, c.x, c.y - 26, `−${real}`, c.kind === 'wraith' ? '#bfe0ff' : '#ffd27a', true);
   burst(game, c.x, c.y - 6, c.kind === 'wraith' ? 'wisp' : 'blood', 8);
-  if (c.kind === 'hound' && (tool === 'torch' || tool === 'stakes')) { c.state = 'flee'; c.timer = 2.2; sfx('yelp'); }
+  if (c.kind === 'hound' && (tool === 'stakes' || (tool === 'torch' && !c.alpha))) { c.state = 'flee'; c.timer = 2.2; sfx('yelp'); }
   if (c.kind === 'hare') { c.state = 'flee'; }
   if (c.hp <= 0) kill(game, c);
 }
 
 function kill(game, c) {
   c.dead = true; c.deadAt = c.t;
-  if (c.kind === 'hound') { game.stats.hounds++; dropItems(game, c.x, c.y, [['meat', 1], ['fat', 2]]); popText(game, c.x, c.y - 40, 'MOORHOUND DOWN', '#ffe0a0'); sfx('houndDie'); }
+  if (c.kind === 'hound') { game.stats.hounds++; if (c.alpha) game.stats.alpha = 1; dropItems(game, c.x, c.y, [['meat', 1], ['fat', 2]]); popText(game, c.x, c.y - 40, c.alpha ? 'OLD BLACKMUZZLE FELLED' : 'MOORHOUND DOWN', '#ffe0a0'); sfx('houndDie'); }
   if (c.kind === 'hare') { dropItems(game, c.x, c.y, [['meat', 1], ['fat', 1]]); }
   if (c.kind === 'adder') { dropItems(game, c.x, c.y, [['meat', 1]]); popText(game, c.x, c.y - 26, 'ADDER KILLED', '#e0e8a0'); }
   if (c.kind === 'wraith') { game.stats.wraiths++; popText(game, c.x, c.y - 40, 'WRAITH UNMADE', '#cfe6ff'); burst(game, c.x, c.y - 10, 'wisp', 30); sfx('wraithDie'); }
@@ -209,6 +210,11 @@ export function stepSpawner(game, dt) {
     const cap = Math.min(8, 1 + clock.day);
     if (hounds < cap) spawnAround(game, 'hound', 460, 640);
     if (clock.day >= 2 && wraiths < (clock.day >= 5 ? 2 : 1) && rng() < 0.5) spawnAround(game, 'wraith', 420, 560);
+    // the last night brings the pack's old alpha: four hounds' worth of hide, and the torch won't turn him
+    if (clock.day >= 7 && !game.alphaOut) {
+      const a = spawnAround(game, 'hound', 520, 640);
+      if (a) { game.alphaOut = true; Object.assign(a, { alpha: true, hp: 140, max: 140, r: 14 }); }
+    }
   }
   const adders = game.creatures.filter((c) => c.kind === 'adder' && !c.dead).length;
   if (!clock.isNight && clock.phase !== 'DUSK' && adders < 6 && rng() < dt * 0.25) {

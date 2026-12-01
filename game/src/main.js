@@ -14,8 +14,9 @@ import { drawGround, drawTufts, drawNode, drawStandingStone, drawKeeper, drawHou
 import * as hud from './hud.js';
 import { makeInput } from './input.js';
 import { initSound, sfx, stepSound, toggleMute } from './sound.js';
-import { setupShot } from './shots.js';
 import { currentObjectives, threatAnswers } from './objectives.js';
+import { drawAlmanac } from './almanac.js';
+import { setupShot } from './shots.js';
 
 const canvas = document.getElementById('moor');
 const g = canvas.getContext('2d');
@@ -62,7 +63,7 @@ export function banner(game, title, sub, color, life = 4) {
 export function step(game, dt) {
   game.time += dt;
   if (game.banner) { game.banner.t += dt; if (game.banner.t > game.banner.life) game.banner = null; }
-  if (game.mode !== 'play') return;
+  if (game.mode !== 'play' || game.ui.almanac) return;
   if (game.hitstop > 0) { game.hitstop -= dt; return; }
   game.clock.t += dt;
   game.clockNow = readClock(game.clock);
@@ -91,7 +92,7 @@ function phaseEvents(game) {
   const c = game.clockNow;
   if (c.phase !== game.lastPhase) {
     if (c.phase === 'DUSK') banner(game, `Dusk, Day ${c.day}`, 'NIGHTFALL IN 0:30 · BANK THE FIRE OR FINISH THE WALL', '#ffcf8a');
-    if (c.phase === 'NIGHT') { banner(game, `Night ${c.day} of ${NIGHTS_TO_SURVIVE}`, c.day >= 2 ? 'THE HOUNDS COME OFF THE FOG · A WRAITH WALKS FOR THE FIRE' : 'THE HOUNDS COME OFF THE FOG · STAY IN THE LIGHT', '#dfe8ff'); sfx('howl'); game.spawnTimer = 2; }
+    if (c.phase === 'NIGHT') { banner(game, `Night ${c.day} of ${NIGHTS_TO_SURVIVE}`, c.day >= NIGHTS_TO_SURVIVE ? 'OLD BLACKMUZZLE LEADS THE PACK · THE TORCH WILL NOT TURN HIM' : c.day >= 2 ? 'THE HOUNDS COME OFF THE FOG · A WRAITH WALKS FOR THE FIRE' : 'THE HOUNDS COME OFF THE FOG · STAY IN THE LIGHT', '#dfe8ff'); sfx('howl'); game.spawnTimer = 2; }
     if (c.phase === 'DAWN') {
       if (c.day > NIGHTS_TO_SURVIVE) { game.mode = 'won'; sfx('dawn'); }
       else { banner(game, `Dawn, Day ${c.day}`, `${NIGHTS_TO_SURVIVE - c.day + 1} NIGHTS STILL TO KEEP · THE HOUNDS SLINK OFF`, '#ffe2a0'); sfx('dawn'); }
@@ -287,6 +288,7 @@ function renderHud(game) {
   if (game.ui.craftOpen) hud.drawCraftBoard(g, game, view);
   if (game.ui.buildOpen) hud.drawBuildBoard(g, game, view);
   hud.drawControls(g, view);
+  if (game.ui.almanac) drawAlmanac(g, game, view);
   if (game.mode === 'pause') hud.drawScreen(g, game, view, 'pause');
   if (game.mode === 'dead') hud.drawScreen(g, game, view, 'dead');
   if (game.mode === 'won') hud.drawScreen(g, game, view, 'won');
@@ -331,6 +333,9 @@ async function boot() {
     else if ((inp.pressed('KeyP') || (inp.pressed('Escape') && !game.ui.buildKind && !game.ui.craftOpen && !game.ui.buildOpen)) && (game.mode === 'play' || game.mode === 'pause')) game.mode = game.mode === 'play' ? 'pause' : 'play';
     else if (inp.pressed('Escape')) { game.ui.craftOpen = false; game.ui.buildOpen = false; }
     if (inp.pressed('KeyM')) toggleMute();
+    // the almanac pauses the moor while it is open; J opens and closes it, Escape closes it
+    if (game.mode === 'play' && inp.pressed('KeyJ')) game.ui.almanac = !game.ui.almanac;
+    else if (game.ui.almanac && inp.pressed('Escape')) game.ui.almanac = false;
     step(game, dt);
     stepSound(game);
     render(game);

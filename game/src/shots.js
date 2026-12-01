@@ -142,6 +142,29 @@ const SCENES = {
   },
 };
 
+/** The almanac (J) open over the dusk camp on day four: the whole moor on one page. */
+SCENES.almanac = (game, api) => {
+  SCENES.dusk(game, api);
+  game.banner = null; game.hint = ''; game.ui.buildKind = null;
+  game.ui.almanac = true;
+};
+
+/** The seventh dawn: the ring whole, the fire down to embers, and the run's ledger over the camp. */
+SCENES.won = (game, api) => {
+  at(game, 8, 0.03);
+  const p = game.player;
+  p.x = CAMP.x + 30; p.y = CAMP.y + 18; p.hp = 41; p.hunger = 33; p.warmth = 52;
+  clearAround(game, CAMP.x, CAMP.y, 150);
+  game.structures[0].fuel = 22;
+  for (let i = 0; i < 12; i++) { const a = -Math.PI + i * (Math.PI * 2 / 12); game.structures.push(makeStructure('palisade', CAMP.x + Math.cos(a) * 96, CAMP.y + Math.sin(a) * 96 * 0.8, a + Math.PI / 2)); }
+  game.structures.push(makeStructure('rack', CAMP.x - 50, CAMP.y + 34), makeStructure('lantern', CAMP.x + 52, CAMP.y - 30));
+  game.weather.rain = game.weather.rainTarget = 0; game.weather.fog = game.weather.fogTarget = 0.35; game.weather.nextShift = 999;
+  Object.assign(game.stats, { gathered: 186, crafted: 17, built: 15, hounds: 21, wraiths: 4, alpha: 1, fed: 38 });
+  game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'DAWN'; game.spawnTimer = 999;
+  for (let i = 0; i < 4; i++) api.step(game, 1 / 60);
+  game.mode = 'won'; game.banner = null; game.hint = '';
+};
+
 export function setupShot(game, name, api) {
   (SCENES[name] || SCENES.night)(game, api);
   // shotMode keeps mouseWorld where the scene put it (the build ghost, the aim)

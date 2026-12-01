@@ -330,7 +330,7 @@ export function drawCallouts(g, game) {
   for (const c of game.creatures) {
     if (c.dead || c.kind === 'hare') continue;
     const d = Math.round(Math.hypot(c.x - p.x, c.y - p.y) / 10);
-    tags.push({ ax: c.x, ay: c.y - THREAT_LIFT[c.kind], title: `${THREAT_NAMES[c.kind]} · ${d} m`, sub: c.intent, color: THREAT_COLORS[c.kind], hp: c.hp < c.max ? c.hp / c.max : null });
+    tags.push({ ax: c.x, ay: c.y - THREAT_LIFT[c.kind], title: `${c.alpha ? 'OLD BLACKMUZZLE' : THREAT_NAMES[c.kind]} · ${d} m`, sub: c.intent, color: THREAT_COLORS[c.kind], hp: c.hp < c.max ? c.hp / c.max : null });
   }
   for (const s of game.structures) {
     if (s.kind === 'hearth') tags.push({ ax: s.x, ay: s.y + 30, title: s.fuel > 0 ? `HEARTH · ${Math.ceil(s.fuel)} s` : 'HEARTH · COLD', sub: s.fuel > 0 && s.fuel < 45 ? 'F · FEED IT' : '', color: s.fuel > 45 ? GOLD : RED, small: true, below: true });
@@ -481,7 +481,7 @@ export function drawHint(g, game, view) {
 }
 
 export function drawControls(g, view) {
-  text(g, 'WASD MOVE · CLICK GATHER / STRIKE · SPACE ROLL · SHIFT RUN · F FEED · E USE · C CRAFT · B BUILD · 1–8 PACK', view.w / 2, view.h - 5, F(600, 8.5), 'rgba(243,232,210,0.55)', 'center');
+  text(g, 'WASD MOVE · CLICK GATHER / STRIKE · SPACE ROLL · SHIFT RUN · F FEED · E USE · C CRAFT · B BUILD · J ALMANAC · 1–8 PACK', view.w / 2, view.h - 5, F(600, 8.5), 'rgba(243,232,210,0.55)', 'center');
 }
 
 /** The craft board (C): every recipe with its icon, cost and what it saves; number keys make one. */
@@ -538,11 +538,25 @@ export function drawScreen(g, game, view, kind) {
     outlined(g, 'Paused', cx, cy, SERIF(800, 40), CREAM, 'center', 5);
     outlined(g, 'P OR ESC TO RETURN · M MUTES', cx, cy + 26, F(700, 12), GOLD, 'center', 3);
   } else {
-    const won = kind === 'won';
-    outlined(g, won ? 'The Seventh Dawn' : 'The Moor Keeps You', cx, cy - 30, SERIF(900, 44), won ? '#ffe2a0' : CREAM, 'center', 5);
-    outlined(g, won ? 'You kept the fire seven nights. The drovers will find the hearth still warm.' : `Night ${game.clockNow.day}: ${game.player.cause}.`, cx, cy + 2, SERIF(500, 15, true), GOLD, 'center', 4);
-    const s = game.stats;
-    outlined(g, `${s.gathered} GATHERED · ${s.built} BUILT · ${s.crafted} CRAFTED · ${s.hounds} HOUNDS DOWN · ${s.wraiths} WRAITHS UNMADE · ${s.fed} FUEL BURNED`, cx, cy + 32, F(700, 12), CREAM, 'center', 3);
-    outlined(g, 'PRESS ENTER TO KEEP THE MOOR AGAIN', cx, cy + 60, F(700, 13), GOLD, 'center', 3);
+    // the run's ledger: how it ended, then eight tiles of what the keeper did
+    const won = kind === 'won', s = game.stats, day = game.clockNow.day;
+    const w = 540, h = 262, x = cx - w / 2, y = cy - h / 2 - 6;
+    panel(g, x, y, w, h, 0.93);
+    text(g, won ? 'RESCUED AT THE SEVENTH DAWN · THE RUN IS KEPT' : `THE MOOR KEPT YOU · NIGHT ${day} OF ${NIGHTS_TO_SURVIVE}`, cx, y + 24, F(700, 11), won ? GOLD : RED, 'center');
+    outlined(g, won ? 'The Seventh Dawn' : 'The Moor Keeps You', cx, y + 64, SERIF(900, 40), won ? '#ffe2a0' : CREAM, 'center', 5);
+    text(g, won ? 'You kept the fire seven nights. The drovers found the hearth still warm.' : `${game.player.cause}.`, cx, y + 86, SERIF(500, 13, true), CREAM, 'center');
+    const tiles = [
+      ['NIGHTS KEPT', `${won ? NIGHTS_TO_SURVIVE : day - 1}/${NIGHTS_TO_SURVIVE}`], ['HOUNDS DOWN', s.hounds], ['WRAITHS UNMADE', s.wraiths], ['OLD BLACKMUZZLE', s.alpha ? 'FELLED' : won ? 'OUTLASTED' : '—'],
+      ['GATHERED', s.gathered], ['CRAFTED', s.crafted], ['RAISED', s.built], ['FIRES FED', s.fed],
+    ];
+    const tw = (w - 40 - 3 * 8) / 4;
+    tiles.forEach(([label, v], i) => {
+      const tx = x + 20 + (i % 4) * (tw + 8), ty = y + 102 + Math.floor(i / 4) * 56;
+      g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); g.roundRect(tx, ty, tw, 48, 4); g.fill();
+      g.strokeStyle = 'rgba(233,180,92,0.3)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx + 0.5, ty + 0.5, tw - 1, 47, 4); g.stroke();
+      text(g, String(v), tx + tw / 2, ty + 27, SERIF(800, String(v).length > 6 ? 15 : 21), i === 3 && s.alpha ? '#ff8a6a' : CREAM, 'center');
+      text(g, label, tx + tw / 2, ty + 41, F(700, 8.5), DIM, 'center');
+    });
+    text(g, 'PRESS ENTER TO KEEP THE MOOR AGAIN', cx, y + h - 16, F(700, 11), GOLD, 'center');
   }
 }

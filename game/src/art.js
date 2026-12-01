@@ -253,14 +253,15 @@ export function drawHound(g, c, t) {
   const gait = Math.sin(c.t * (moving > 150 ? 22 : 13)) * Math.min(1, moving / 60);
   const fade = c.dead ? Math.max(0, 1 - (c.t - c.deadAt) / 0.6) : 1;
   g.save(); g.globalAlpha = fade;
-  shadow(g, c.x, c.y + 1, 15 * HOUND_SCALE, 5 * HOUND_SCALE, 0.4);
-  g.translate(c.x, c.y - 10 * HOUND_SCALE);
+  const S = HOUND_SCALE * (c.alpha ? 1.5 : 1);
+  shadow(g, c.x, c.y + 1, 15 * S, 5 * S, 0.4);
+  g.translate(c.x, c.y - 10 * S);
   const flip = Math.cos(c.face) < 0 ? -1 : 1;
-  g.scale(flip * HOUND_SCALE, HOUND_SCALE);
+  g.scale(flip * S, S);
   const lean = c.state === 'windup' ? -0.12 : c.state === 'lunge' ? 0.12 : 0;
   g.rotate(lean + Math.sin(c.face) * 0.25 * flip);
-  const body = c.flash > 0 ? '#ffe6c0' : '#3b3a3f';
-  const dark = c.flash > 0 ? '#fff' : '#212026';
+  const body = c.flash > 0 ? '#ffe6c0' : c.alpha ? '#2a282e' : '#3b3a3f';
+  const dark = c.flash > 0 ? '#fff' : c.alpha ? '#121115' : '#212026';
   const open = c.state === 'windup' || c.state === 'lunge';
   g.strokeStyle = INK; g.lineWidth = 1.3; g.lineCap = 'round'; g.lineJoin = 'round';
   // legs: long, with a knuckled hock, darkening to peat-black at the paws
@@ -307,6 +308,11 @@ export function drawHound(g, c, t) {
     g.beginPath(); g.moveTo(17, -7); g.lineTo(25, -4.5); g.lineTo(24, -1.5); g.lineTo(17, -1); g.closePath(); g.fill(); g.stroke();
   }
   g.fillStyle = '#141316'; g.beginPath(); g.arc(25, open ? -4.6 : -3.6, 1.1, 0, TAU); g.fill();
+  // the alpha's grey muzzle and the old scar across his eye
+  if (c.alpha) {
+    g.fillStyle = 'rgba(190,184,172,0.55)'; g.beginPath(); g.ellipse(21, -4.6, 3.4, 1.6, 0.15, 0, TAU); g.fill();
+    g.strokeStyle = '#d8cbb2'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(13, -10); g.lineTo(18, -2.5); g.stroke();
+  }
   g.fillStyle = dark;
   g.beginPath(); g.moveTo(10.5, -8); g.lineTo(11.2, -16); g.lineTo(14.6, -9); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(13, -8.6); g.lineTo(14.8, -15); g.lineTo(16.4, -8.4); g.closePath(); g.fill();
@@ -418,7 +424,8 @@ export function drawWraithGlow(g, c, t) {
 export function drawHoundEyes(g, c) {
   if (c.dead) return;
   const flip = Math.cos(c.face) < 0 ? -1 : 1;
-  const ex = c.x + flip * 16 * HOUND_SCALE, ey = c.y - (10 + 6.5) * HOUND_SCALE;
+  const S = HOUND_SCALE * (c.alpha ? 1.5 : 1);
+  const ex = c.x + flip * 16 * S, ey = c.y - (10 + 6.5) * S;
   g.save();
   g.fillStyle = '#ffc46a'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 7;
   g.beginPath(); g.arc(ex, ey, 1.5, 0, Math.PI * 2); g.fill();
