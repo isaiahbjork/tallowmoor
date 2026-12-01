@@ -8,6 +8,8 @@ import { STRUCTURES, BUILD_ORDER, canAfford, hearthRadius, FUEL } from './buildi
 import { clockLabel, windCompass, NIGHTS_TO_SURVIVE } from './sky.js';
 import { drawIcon } from './art.js';
 import { WORLD } from './moor.js';
+import { bossNext } from './blackmuzzle.js';
+import { frostOf } from './frost.js';
 
 const CREAM = '#f3e8d2', DIM = 'rgba(243,232,210,0.62)', GOLD = '#e9b45c', EMBER = '#ff8a3c', RED = '#e0503e';
 const F = (w, s) => `${w} ${s}px "Barlow Condensed"`;
@@ -144,7 +146,11 @@ export function drawDial(g, game, view) {
   const title = c.isNight ? `Night ${c.day} of ${NIGHTS_TO_SURVIVE}` : `${c.phase === 'DUSK' ? 'Dusk' : c.phase === 'DAWN' ? 'Dawn' : 'Day'} ${c.day}`;
   text(g, title, x + 54, y + 24, SERIF(700, 17), CREAM);
   text(g, clockLabel(c), x + w - 10, y + 22, F(700, 11), c.phase === 'DUSK' ? EMBER : c.isNight ? '#9fb8e0' : GOLD, 'right');
-  text(g, `${game.weather.label} · WIND ${windCompass(game.weather)} ${Math.round(game.weather.wind)} · ${Math.round(4 + (1 - c.dark) * 9 - game.weather.rain * 4)}°C`, x + 54, y + 40, F(600, 10), DIM);
+  // the long cold: the temperature falls night by night, and once the frost has a name it takes the line
+  const fr = game.frost || frostOf(c), tC = Math.round(fr.temp - game.weather.rain * 2);
+  const deg = `${tC < 0 ? '−' : ''}${Math.abs(tC)}°C`;
+  if (fr.label) text(g, `${fr.label} · ${deg}`, x + 54, y + 40, F(700, 10), '#cfe6ff');
+  else text(g, `${game.weather.label} · WIND ${windCompass(game.weather)} ${Math.round(game.weather.wind)} · ${deg}`, x + 54, y + 40, F(600, 10), tC <= 0 ? '#bfe0ff' : DIM);
 }
 
 /** Top right: the moor from above, the camp, the stone ring, and every hound and wraith abroad. */
@@ -322,17 +328,20 @@ export function nearestHearth(game, within = 1e9) {
   return best;
 }
 
-const THREAT_NAMES = { hound: 'MOORHOUND', wraith: 'PEAT WRAITH', adder: 'BOG ADDER' };
-const THREAT_COLORS = { hound: '#ff7a5e', wraith: '#bcd6ff', adder: '#d8e07a' };
-const THREAT_LIFT = { hound: 30, wraith: 62, adder: 18 };
+const THREAT_NAMES = { hound: 'MOORHOUND', wraith: 'PEAT WRAITH', adder: 'BOG ADDER', greenteeth: 'GREENTEETH', crow: 'BOG CROWS' };
+const THREAT_COLORS = { hound: '#ff7a5e', wraith: '#bcd6ff', adder: '#d8e07a', greenteeth: '#7fe0b0', crow: '#cbbfe0', alpha: '#ff5a3a' };
+const THREAT_LIFT = { hound: 30, wraith: 62, adder: 18, greenteeth: 44, crow: 20 };
 
 /** World-space tags: every threat on screen named with its distance and intent; structures with their state.
  *  Tags are laid out threats first and nudged apart so none covers another; a moved tag keeps a leader line. */
 export function drawCallouts(g, game) {
   const p = game.player;
   const tags = [];
+  let crowTagged = false;
   for (const c of game.creatures) {
-    if (c.dead || c.kind === 'hare') continue;
+    if (c.dead || c.kind === 'hare' || !THREAT_NAMES[c.kind]) continue;
+    // a flock gets one tag, on its first bird
+    if (c.kind === 'crow') { if (crowTagged) continue; crowTagged = true; }
     const d = Math.round(Math.hypot(c.x - p.x, c.y - p.y) / 10);
     tags.push({ ax: c.x, ay: c.y - THREAT_LIFT[c.kind] * (c.alpha ? 1.7 : 1), title: `${c.alpha ? 'OLD BLACKMUZZLE' : THREAT_NAMES[c.kind]} · ${d} m`, sub: c.intent, color: THREAT_COLORS[c.kind], hp: c.hp < c.max ? c.hp / c.max : null });
   }
@@ -399,7 +408,7 @@ function hudPanels(game, W, H) {
   const boards = game.ui.craftOpen || game.ui.buildOpen;
   return [
     [10, 10, 224, 134], [10, 142, 206, 226], [W / 2 - 118, 10, W / 2 + 118, 60],
-    [W - 126, 10, W - 10, 142], boards ? [W - 310, 150, W - 10, 422] : [W - 198, 150, W - 10, 240],
+    [W - 126, 10, W - 10, 142], boards ? [W - 310, 146, W - 10, 460] : [W - 198, 150, W - 10, 240],
     [10, H - 108, 206, H - 12], [W - 208, H - 108, W - 10, H - 12], [W / 2 - 172, H - 98, W / 2 + 172, H - 12],
   ];
 }
@@ -483,7 +492,8 @@ export function drawBossBar(g, game, view) {
   const a = game.creatures.find((c) => c.alpha && !c.dead && Math.hypot(c.x - p.x, c.y - p.y) < 700);
   if (!a) return false;
   const w = 300, x = view.w / 2 - w / 2, y = 64;
-  panel(g, x, y, w, 40, 0.9);
+  panel(g, x, y, w, 52, 0.9);
+  text(g, bossNext(a), x + w / 2, y + 46, F(700, 9), a.state === 'stun' ? '#ffe27a' : '#ffb090', 'center');
   text(g, 'Old Blackmuzzle', x + 12, y + 17, SERIF(800, 14), '#ff8a6a');
   text(g, 'THE PACK\'S ALPHA · NO TORCH TURNS HIM', x + w - 12, y + 16, F(700, 8.5), DIM, 'right');
   g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x + 12, y + 24, w - 64, 8);
@@ -512,7 +522,7 @@ export function drawControls(g, view) {
 
 /** The craft board (C): every recipe with its icon, cost and what it saves; number keys make one. */
 export function drawCraftBoard(g, game, view) {
-  const w = 300, rowH = 30, h = 40 + RECIPES.length * rowH + 22, x = view.w - w - 10, y = 150;
+  const w = 300, rowH = 28, h = 40 + RECIPES.length * rowH + 22, x = view.w - w - 10, y = 146;
   panel(g, x, y, w, h, 0.93);
   text(g, 'Craft', x + 14, y + 26, SERIF(800, 20), CREAM);
   text(g, 'every recipe spends one thing to save another', x + w - 14, y + 25, SERIF(500, 10, true), GOLD, 'right');
@@ -528,7 +538,7 @@ export function drawCraftBoard(g, game, view) {
     text(g, costText(r.cost), x + w - 18, ry + 12, F(700, 11), ok ? CREAM : '#e08a70', 'right');
     if (r.hearth) text(g, near ? 'AT THE HEARTH ✓' : 'NEEDS THE HEARTH', x + w - 18, ry + 23, F(600, 9), near ? '#a9d38a' : '#e08a70', 'right');
   });
-  text(g, 'PRESS 1–6 TO MAKE ONE · C CLOSES', x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
+  text(g, `PRESS 1–${RECIPES.length} TO MAKE ONE · C CLOSES`, x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
 }
 
 /** The build board (B): the five structures; pick one and place its ghost with the mouse. */
@@ -546,7 +556,7 @@ export function drawBuildBoard(g, game, view) {
     text(g, s.why, x + 58, ry + 23, F(600, 9.5), ok ? '#a9d38a' : 'rgba(243,232,210,0.45)');
     text(g, costText(s.cost), x + w - 18, ry + 12, F(700, 11), ok ? CREAM : '#e08a70', 'right');
   });
-  text(g, 'PRESS 1–5 · CLICK TO PLACE · R TURN · RIGHT-CLICK CANCELS', x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
+  text(g, `PRESS 1–${BUILD_ORDER.length} · CLICK TO PLACE · R TURN · RIGHT-CLICK CANCELS`, x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
 }
 
 /** Title, pause, death and dawn screens. */

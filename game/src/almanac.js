@@ -6,6 +6,7 @@ import { ITEMS, RECIPES, costText } from './crafting.js';
 import { STRUCTURES, BUILD_ORDER, FUEL } from './building.js';
 import { drawHound, drawWraith, drawAdder, drawHare, drawIcon } from './art.js';
 import { panel } from './hud.js';
+import { FROST_NIGHTS } from './frost.js';
 
 const CREAM = '#f3e8d2', DIM = 'rgba(243,232,210,0.6)', GOLD = '#e9b45c', GREEN = '#a9d38a';
 const F = (w, s) => `${w} ${s}px "Barlow Condensed"`;
@@ -16,8 +17,11 @@ const BESTIARY = [
   { kind: 'wraith', name: 'PEAT WRAITH', col: '#bcd6ff', meta: 'NIGHT 2 ON · 60 HP · DRINKS FUEL', habit: 'Drifts to the nearest flame and drinks it dry.', answers: ['TORCH ×3 DMG', 'A FED FIRE'] },
   { kind: 'adder', name: 'BOG ADDER', col: '#d8e07a', meta: 'BY DAY · IN HEATHER · BITE 8 + POISON', habit: 'Coils unseen, rears at seven metres, strikes at three.', answers: ['SPEAR REACH', 'ROLL CLEAR'] },
   { kind: 'hare', name: 'MOOR HARE', col: '#dcc8a4', meta: 'BY DAY · 8 HP · BOLTS', habit: 'Meat to roast at the hearth, fat to render to tallow.', answers: ['SPEAR', 'AXE'] },
-  { kind: 'alpha', name: 'OLD BLACKMUZZLE', col: '#ff5a3a', meta: 'NIGHT 7 · 140 HP · BITE 22', habit: 'The pack\'s alpha. No torch turns him.', answers: ['STAKES', 'SPEAR', 'THE RING WHOLE'] },
+  { kind: 'alpha', name: 'OLD BLACKMUZZLE', col: '#ff5a3a', meta: 'NIGHT 7 · 140 HP · BITE 22', habit: 'Howls up the pack, then charges in a line.', answers: ['ROLL ASIDE', 'LURE HIM TO A WALL', 'STAKES'] },
 ];
+
+// creatures from beasts.js join the page through this list (set by main.js once the module loads)
+export const EXTRA_BEASTS = [];
 
 const NIGHTS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
   n, hounds: Math.min(8, 1 + n), wraiths: n >= 5 ? 2 : n >= 2 ? 1 : 0, boss: n === 7,
@@ -58,7 +62,8 @@ function portrait(g, e, x, y, t) {
   glow.addColorStop(0, 'rgba(255,150,70,0.22)'); glow.addColorStop(1, 'rgba(255,150,70,0)');
   g.fillStyle = glow; g.fillRect(x, y, 50, 50);
   const c = { x: 0, y: 0, vx: 0, vy: 0, t, face: Math.PI, state: 'windup', flash: 0, dead: false, seed: 0.3, hp: 1, max: 1 };
-  if (e.kind === 'hound' || e.kind === 'alpha') {
+  if (e.draw) { g.translate(x + 25, y + 38); g.scale(e.scale || 1, e.scale || 1); e.draw(g, { ...c, kind: e.kind, state: e.state || 'idle' }, t); }
+  else if (e.kind === 'hound' || e.kind === 'alpha') {
     const k = e.kind === 'alpha' ? 0.66 : 0.92;
     g.translate(x + 21, y + 40); g.scale(k, k); drawHound(g, { ...c, face: 0, alpha: e.kind === 'alpha' }, t);
   } else if (e.kind === 'wraith') { g.translate(x + 25, y + 47); g.scale(0.72, 0.72); drawWraith(g, c, t); }
@@ -80,40 +85,41 @@ export function drawAlmanac(g, game, view) {
 
   // ---- bestiary
   const bx = x0 + 18, by = y0 + 78, bw = 262;
-  heading(g, 'BESTIARY · WHAT HUNTS, WHAT FEEDS YOU', bx, by, bw);
-  BESTIARY.forEach((e, i) => {
-    const y = by + 10 + i * 65;
-    portrait(g, e, bx, y, t);
-    text(g, e.name, bx + 60, y + 11, F(700, 12.5), e.col);
-    text(g, e.meta, bx + 60, y + 22, F(600, 8.5), DIM);
-    text(g, e.habit, bx + 60, y + 35, SERIF(500, 9, true), CREAM);
-    let cx = bx + 60;
-    for (const a of e.answers) cx += chip(g, a, cx, y + 49, e.kind === 'hare' ? '#dcc8a4' : GREEN);
+  const beasts = BESTIARY.concat(EXTRA_BEASTS);
+  heading(g, `BESTIARY · ${beasts.length} THINGS THAT WALK THE MOOR`, bx, by, bw);
+  // the rows close up as the bestiary grows, so every creature keeps its plate on the one page
+  const bh = Math.min(65, Math.floor((y0 + h0 - by - 16) / beasts.length)), k = Math.min(1, (bh - 6) / 50);
+  beasts.forEach((e, i) => {
+    const y = by + 10 + i * bh;
+    g.save(); g.translate(bx, y); g.scale(k, k); portrait(g, e, 0, 0, t); g.restore();
+    const tx = bx + 50 * k + 9;
+    text(g, e.name, tx, y + 10, F(700, 12), e.col);
+    text(g, e.meta, tx, y + 20, F(600, 8.5), DIM);
+    text(g, e.habit, tx, y + 31, SERIF(500, 8.5, true), CREAM);
+    let cx = tx;
+    for (const a of e.answers) cx += chip(g, a, cx, y + Math.min(49, bh - 6), e.kind === 'hare' ? '#dcc8a4' : GREEN);
   });
 
-  // ---- recipes and buildings
+  // ---- recipes and buildings, one line each so the whole economy fits beside the bestiary
   const rx = bx + bw + 16, rw = 214;
-  heading(g, 'CRAFT · EACH ONE SPENDS TO SAVE', rx, by, rw);
-  RECIPES.forEach((r, i) => {
-    const y = by + 12 + i * 26;
-    drawIcon(g, r.out, rx + 9, y + 9, 10);
-    text(g, ITEMS[r.out].name, rx + 24, y + 9, F(700, 10.5), CREAM);
-    text(g, r.why, rx + 24, y + 19, SERIF(500, 8, true), GOLD);
-    text(g, costText(r.cost) + (r.hearth ? ' @ FIRE' : ''), rx + rw, y + 9, F(600, 8.5), DIM, 'right');
-  });
-  const sy = by + 12 + RECIPES.length * 26 + 14;
-  heading(g, 'BUILD · WOOD SPENT HERE IS NOT BURNED', rx, sy, rw);
-  BUILD_ORDER.forEach((k, i) => {
-    const y = sy + 12 + i * 26;
-    drawIcon(g, k, rx + 9, y + 9, 10);
-    text(g, STRUCTURES[k].name, rx + 24, y + 9, F(700, 10.5), CREAM);
-    text(g, STRUCTURES[k].why, rx + 24, y + 19, SERIF(500, 8, true), GOLD);
-    text(g, costText(STRUCTURES[k].cost), rx + rw, y + 9, F(600, 8.5), DIM, 'right');
-  });
+  const rows = RECIPES.length + BUILD_ORDER.length;
+  const rh = Math.min(26, Math.floor((y0 + h0 - by - 46) / rows));
+  const line = (id, name, why, cost, y) => {
+    drawIcon(g, id, rx + 8, y + 7, Math.min(10, rh * 0.45));
+    text(g, name, rx + 21, y + 9, F(700, 10), CREAM);
+    text(g, cost, rx + rw, y + 9, F(600, 8.5), DIM, 'right');
+    if (rh >= 24) text(g, why, rx + 21, y + 19, SERIF(500, 8, true), GOLD);
+    else { g.font = F(700, 10); text(g, why, rx + 27 + g.measureText(name).width, y + 9, SERIF(500, 8, true), GOLD); }
+  };
+  heading(g, `CRAFT · ${RECIPES.length} RECIPES, EACH SPENDS TO SAVE`, rx, by, rw);
+  RECIPES.forEach((r, i) => line(r.out, ITEMS[r.out].name, r.why, costText(r.cost) + (r.hearth ? ' @ FIRE' : ''), by + 10 + i * rh));
+  const sy = by + 10 + RECIPES.length * rh + 16;
+  heading(g, `BUILD · ${BUILD_ORDER.length} WORKS · WOOD HERE IS NOT BURNED`, rx, sy, rw);
+  BUILD_ORDER.forEach((s, i) => line(s, STRUCTURES[s].name, STRUCTURES[s].why, costText(STRUCTURES[s].cost), sy + 10 + i * rh));
 
   // ---- the seven nights, then the fuel ledger and the weather
   const nx = rx + rw + 16, nw = x0 + w0 - 18 - nx;
-  heading(g, 'THE SEVEN NIGHTS', nx, by, nw);
+  heading(g, 'THE SEVEN NIGHTS · THE LONG COLD', nx, by, nw);
   NIGHTS.forEach((n, i) => {
     const y = by + 12 + i * 25;
     const past = c.day > n.n, now = c.day === n.n;
@@ -123,7 +129,11 @@ export function drawAlmanac(g, game, view) {
     g.strokeStyle = n.boss ? '#ff5a3a' : now ? GOLD : 'rgba(233,180,92,0.45)'; g.lineWidth = 1; g.stroke();
     text(g, String(n.n), nx + 9, y + 13.5, SERIF(800, 10), n.boss ? '#ffb090' : CREAM, 'center');
     text(g, `${n.hounds} hounds${n.wraiths ? ` · ${n.wraiths} wraith${n.wraiths > 1 ? 's' : ''}` : ''}`, nx + 24, y + 9, F(700, 10), CREAM);
-    text(g, n.boss ? 'and Old Blackmuzzle' : n.n === 1 ? 'learn the edge of the light' : n.n === 2 ? 'the first wraith walks' : n.n === 5 ? 'two wraiths: guard the fuel' : 'they come sooner each night', nx + 24, y + 19, SERIF(500, 8, true), n.boss ? '#ff8a6a' : GOLD);
+    // the second clock: each night colder, rime from the fourth, the pools frozen from the fifth
+    const fr = FROST_NIGHTS[n.n - 1];
+    text(g, `${fr.temp < 0 ? '−' : ''}${Math.abs(fr.temp)}°C`, nx + nw, y + 9, F(700, 9.5), fr.temp <= 0 ? '#bfe0ff' : DIM, 'right');
+    const note = n.boss ? 'and Old Blackmuzzle' : fr.frozen ? 'the pools freeze: hounds cross' : fr.rime ? 'rime: the cold bites faster' : n.n === 1 ? 'learn the edge of the light' : n.n === 2 ? 'the first wraith walks' : 'they come sooner each night';
+    text(g, note, nx + 24, y + 19, SERIF(500, 8, true), n.boss ? '#ff8a6a' : fr.rime ? '#bfe0ff' : GOLD);
   });
   // every thing the moor gives has two uses, and the keeper gets only one of them
   const fy = by + 12 + 7 * 25 + 14;
@@ -143,4 +153,5 @@ export function drawAlmanac(g, game, view) {
     text(g, b, nx + 36 + aw, y + 20, F(600, 8.5), '#a9d38a');
   });
   text(g, 'Rain burns the fire faster and chills the keeper.', nx, fy + 12 + 4 * 26 + 8, SERIF(500, 8, true), GOLD);
+  text(g, 'Frozen pools give water only to the axe.', nx, fy + 12 + 4 * 26 + 20, SERIF(500, 8, true), '#bfe0ff');
 }

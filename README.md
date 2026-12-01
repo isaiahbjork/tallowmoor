@@ -11,9 +11,35 @@ You are the keeper of a hearth on a moor of heather, peat bog and standing stone
 - **Survive:** health, hunger, thirst and warmth, each shown with the rate it is changing and why (`−1.0/s NIGHT AIR`, `+6.0/s BY THE FIRE`, `−0.4/s FIRE DRIES YOU`). Rain and bog water chill you, raw hare sickens you, and stamina pays for running and the dodge roll.
 - **Thirst:** strike at the bog's edge to fill a horn cup. Bog water drunk raw quenches you but sickens you; boiled at the hearth it is clean. The fire that warms you dries you out, and rain in the open wets your mouth while it chills you.
 - **Day and night:** a five-minute day (dawn, day, dusk, night) and seven nights to keep. Weather shifts between clear, mist, moor fog and driving rain, and rain makes the fire burn faster.
-- **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat and fat go into an eight-slot pack. Recipes are a stone axe, an ash spear, a torch (carried light the hounds fear), roast hare, boiled water, rendered tallow and bandages. Every recipe spends one thing to save another: tallow lights a lantern *or* binds a wound.
-- **Build:** palisades (they auto-face the hearth to close a ring), stake traps, tallow lanterns, a peat rack that dries wet peat into fuel that burns three times as long as wood, and a second hearth.
-- **Threats you can tell apart:** moorhounds (circle, wind up, lunge, flee from a torch, chew walls), peat wraiths (cold-masked, only fire really hurts them), bog adders that coil in the heather by day, and on the seventh night Old Blackmuzzle, the pack's alpha, whom no torch turns.
+- **The long cold, a second clock:** each night is colder than the last, from 5°C on the first to −9°C on the seventh.
+  - From night four, rime frosts the heather and the cold bites faster away from a fire.
+  - From night five, the Black Pools freeze. You cross them at full pace, but so do the hounds, and the pools no longer guard your flank. A frozen pool gives water only to the axe.
+- **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat, fat and hide go into an eight-slot pack. There are nine recipes:
+  - a stone axe and an ash spear;
+  - a torch (carried light the hounds fear);
+  - roast hare, boiled water and bilberry tea (thirst and warmth at once);
+  - rendered tallow and bandages;
+  - a hide cloak that keeps out 40% of the night's chill.
+
+  Every recipe spends one thing to save another: tallow lights a lantern *or* binds a wound.
+- **Build, eight works:**
+  - palisades (they auto-face the hearth to close a ring), stake traps and tallow lanterns;
+  - a peat rack that dries wet peat into fuel that burns three times as long as wood;
+  - a second hearth;
+  - a thorn hedge (cheap, and it tears the hounds that chew it, but frail);
+  - a reed snare that catches a grazing hare;
+  - a rain barrel that fills with clean water while it rains.
+- **Seven creatures you can tell apart:**
+  - moorhounds: they circle, wind up, lunge, flee from a torch and chew walls;
+  - peat wraiths: cold-masked, and only fire really hurts them;
+  - bog adders, coiled in the heather by day;
+  - moor hares;
+  - bog crows: flocks that steal meat left lying and peck the dry peat off an unlit rack;
+  - Greenteeth: a pool hag who waits under the Black Pools at night and drags under whoever drinks there. Roll free, or sink her with a torch.
+- **A boss fight on the last night:** Old Blackmuzzle, the pack's alpha, whom no torch turns.
+  - He howls up the pack, then lowers his head and charges in a straight line that is marked on the ground before he goes.
+  - Roll out of the lane, or let him hit a palisade: he is stunned and takes double damage.
+  - Under half health he howls again and chains two charges.
 - **The keeper's almanac (J):** one page with every creature drawn beside its habits and what answers it, every recipe and building with its cost, what each of the seven nights sends, and the fuel each thing gives the fire. The moor waits while it is open.
 - **The keeper's chart (M):** the whole moor from above, fogged where you have not walked. Its five grounds (the Black Pools, the Turf Cuttings, Ling Heath, the Bent Moor, Grey Tor) are each named where they lie deepest, with what each gives and costs. It also shows the sheep track, the Broken Ring, every creature abroad and how much of the moor you have walked.
 - **An ending:** the seventh dawn closes the run with its ledger: nights kept, hounds down, wraiths unmade, whether Old Blackmuzzle fell, and what you gathered, crafted and raised.
@@ -34,7 +60,7 @@ node serve.ts   # then open http://localhost:8080
 
 ## Source
 
-`game/src/`: `main.js` (loop and render passes), `moor.js` (terrain and nodes), `sky.js` (clock and weather), `survivor.js` (the keeper), `creatures.js` (hares, hounds, wraiths, adders), `crafting.js` (items, pack, recipes), `building.js` (structures and fuel), `combat.js` (hits and effects), `lighting.js` (darkness and light), `art.js` (every sprite), `hud.js` (the interface), `objectives.js` (the day and night checklists and the threat board), `almanac.js` (the keeper's almanac), `chart.js` (the keeper's chart and the fog of the unwalked moor), `sound.js` (synthesised audio), `input.js` and `shots.js`.
+`game/src/`: `main.js` (loop and render passes), `moor.js` (terrain and nodes), `sky.js` (clock and weather), `survivor.js` (the keeper), `creatures.js` (hares, hounds, wraiths, adders), `crafting.js` (items, pack, recipes), `building.js` (structures and fuel), `combat.js` (hits and effects), `lighting.js` (darkness and light), `art.js` (every sprite), `hud.js` (the interface), `objectives.js` (the day and night checklists and the threat board), `almanac.js` (the keeper's almanac), `chart.js` (the keeper's chart and the fog of the unwalked moor), `beasts.js` (Greenteeth and the bog crows), `blackmuzzle.js` (the last night's boss fight), `frost.js` (the long cold, rime and ice), `sound.js` (synthesised audio), `input.js` and `shots.js`.
 
 ---
 

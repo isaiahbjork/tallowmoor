@@ -6,6 +6,8 @@ import { solidPush, hearthRadius } from './building.js';
 import { hurtSurvivor, angleDiff } from './survivor.js';
 import { popText, burst } from './combat.js';
 import { sfx } from './sound.js';
+import { stepBlackmuzzle, bossDamageScale } from './blackmuzzle.js';
+import { BEASTS, stepBeast, beastHit, beastKilled } from './beasts.js';
 
 export const KINDS = {
   hare: { name: 'HARE', hp: 8, r: 7, speed: 120 },
@@ -38,14 +40,18 @@ export function stepCreatures(game, dt) {
     c.t += dt;
     if (c.flash > 0) c.flash -= dt;
     if (c.kind === 'hare') stepHare(game, c, dt);
+    else if (c.kind === 'hound' && c.alpha) stepBlackmuzzle(game, c, dt);
     else if (c.kind === 'hound') stepHound(game, c, dt);
     else if (c.kind === 'adder') stepAdder(game, c, dt);
+    else if (BEASTS[c.kind]) stepBeast(game, c, dt);
     else stepWraith(game, c, dt);
+    // open water drags at a hound; once it freezes the pools are a road for them
+    if (c.kind === 'hound' && !game.frost?.frozen && game.terrain(c.x, c.y).band === 'water') { c.vx *= 0.5; c.vy *= 0.5; }
     c.x += c.vx * dt; c.y += c.vy * dt;
     if (c.kind !== 'wraith') {
       const push = solidPush(game, c.x, c.y, c.r);
       c.x += push.x; c.y += push.y;
-      if (push.wall && c.kind === 'hound' && c.state !== 'flee') {
+      if (push.wall && c.kind === 'hound' && c.state !== 'flee' && !c.alpha) {
         push.wall.hp -= 9 * dt; push.wall.hit = 0.15; c.intent = 'CHEWING THE WALL';
         if (Math.random() < dt * 2) sfx('gnaw');
       }
@@ -73,7 +79,7 @@ function stepHare(game, c, dt) {
     c.vy += (Math.sin(c.face) * sp - c.vy) * Math.min(1, dt * 5);
     c.intent = 'GRAZING';
   }
-  if (game.terrain(c.x + c.vx * 0.2, c.y + c.vy * 0.2).band === 'water') { c.vx *= -1; c.vy *= -1; }
+  if (game.terrain(c.x + c.vx * 0.2, c.y + c.vy * 0.2).band === 'water' && !game.frost?.frozen) { c.vx *= -1; c.vy *= -1; }
 }
 
 function stepHound(game, c, dt) {
@@ -176,6 +182,7 @@ export function damage(game, c, dmg, fromA, tool) {
   if (c.dead) return;
   let real = dmg;
   if (c.kind === 'wraith') real = tool === 'torch' ? dmg * 3 : dmg * 0.35;
+  if (c.alpha) real *= bossDamageScale(c);
   real = Math.round(real);
   c.hp -= real; c.flash = 0.15;
   c.vx += Math.cos(fromA) * 260; c.vy += Math.sin(fromA) * 260;
@@ -183,13 +190,15 @@ export function damage(game, c, dmg, fromA, tool) {
   burst(game, c.x, c.y - 6, c.kind === 'wraith' ? 'wisp' : 'blood', 8);
   if (c.kind === 'hound' && (tool === 'stakes' || (tool === 'torch' && !c.alpha))) { c.state = 'flee'; c.timer = 2.2; sfx('yelp'); }
   if (c.kind === 'hare') { c.state = 'flee'; }
+  if (BEASTS[c.kind]) beastHit(game, c, tool);
   if (c.hp <= 0) kill(game, c);
 }
 
 function kill(game, c) {
   c.dead = true; c.deadAt = c.t;
-  if (c.kind === 'hound') { game.stats.hounds++; if (c.alpha) game.stats.alpha = 1; dropItems(game, c.x, c.y, [['meat', 1], ['fat', 2]]); popText(game, c.x, c.y - 40, c.alpha ? 'OLD BLACKMUZZLE FELLED' : 'MOORHOUND DOWN', '#ffe0a0'); sfx('houndDie'); }
-  if (c.kind === 'hare') { dropItems(game, c.x, c.y, [['meat', 1], ['fat', 1]]); }
+  if (BEASTS[c.kind]) beastKilled(game, c);
+  if (c.kind === 'hound') { game.stats.hounds++; if (c.alpha) game.stats.alpha = 1; dropItems(game, c.x, c.y, [['meat', 1], ['fat', 2], ['hide', 1]]); popText(game, c.x, c.y - 40, c.alpha ? 'OLD BLACKMUZZLE FELLED' : 'MOORHOUND DOWN', '#ffe0a0'); sfx('houndDie'); }
+  if (c.kind === 'hare') { dropItems(game, c.x, c.y, [['meat', 1], ['fat', 1], ['hide', 1]]); }
   if (c.kind === 'adder') { dropItems(game, c.x, c.y, [['meat', 1]]); popText(game, c.x, c.y - 26, 'ADDER KILLED', '#e0e8a0'); }
   if (c.kind === 'wraith') { game.stats.wraiths++; popText(game, c.x, c.y - 40, 'WRAITH UNMADE', '#cfe6ff'); burst(game, c.x, c.y - 10, 'wisp', 30); sfx('wraithDie'); }
 }
@@ -235,7 +244,7 @@ export function spawnAround(game, kind, dmin, dmax) {
     const a = rng() * 6.28, d = rng.range(dmin, dmax);
     const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
     if (x < 60 || y < 60 || x > 3140 || y > 3140) continue;
-    if (kind !== 'wraith' && game.terrain(x, y).band === 'water') continue;
+    if (kind !== 'wraith' && game.terrain(x, y).band === 'water' && !game.frost?.frozen) continue;
     const c = makeCreature(kind, x, y, rng);
     game.creatures.push(c);
     return c;

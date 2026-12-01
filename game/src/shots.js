@@ -10,6 +10,8 @@ import { hitCreature, popText, burst } from './combat.js';
 import { gatherFrom } from './survivor.js';
 import { DAY_LENGTH } from './sky.js';
 import { stepChart } from './chart.js';
+import { setupBossShot } from './blackmuzzle.js';
+import { makeBeast } from './beasts.js';
 
 function at(game, day, frac) {
   game.clock.t = (day - 1 + frac) * DAY_LENGTH;
@@ -97,7 +99,10 @@ const SCENES = {
     const w = game.weather;
     w.rain = w.rainTarget = 0; w.fog = w.fogTarget = 0.28; w.wind = 9; w.nextShift = 999;
     fillPack(game, [['axe', 1], ['wood', 7], ['stone', 3], ['peat', 2], ['reed', 4], ['meat', 1], ['bogwater', 2], ['berries', 6]], 0);
-    const rack = makeStructure('rack', p.x - 58, p.y + 48); rack.wet = 3; rack.timer = 6; game.structures.push(rack);
+    const rack = makeStructure('rack', p.x - 150, p.y + 34); rack.wet = 2; rack.dry = 2; rack.timer = 6; game.structures.push(rack);
+    // the day's other trades: a snared hare to take, a barrel half full, crows on the unlit rack
+    const snare = makeStructure('snare', p.x - 84, p.y - 30); snare.caught = 1; game.structures.push(snare);
+    const barrel = makeStructure('barrel', p.x - 30, p.y - 62); barrel.water = 2; game.structures.push(barrel);
     const hare = makeCreature('hare', p.x + 92, p.y + 40, game.rng); hare.state = 'flee'; hare.face = 0.3; game.creatures.push(hare);
     const hare2 = makeCreature('hare', p.x + 138, p.y - 104, game.rng); hare2.state = 'graze'; hare2.face = Math.PI; game.creatures.push(hare2);
     const adder = makeCreature('adder', p.x + 34, p.y - 58, game.rng); game.creatures.push(adder);
@@ -111,7 +116,12 @@ const SCENES = {
     for (let i = 0; i < 4; i++) api.step(game, 1 / 60);
     game.ui.craftOpen = true;
     game.hint = '';
-    game.camBias = { x: 90, y: 6 };
+    game.camBias = { x: 40, y: 0 };
+    for (let i = 0; i < 4; i++) {
+      const c = makeBeast('crow', rack.x + (i - 1.5) * 13, rack.y + 6 + (i % 2) * 7, game.rng);
+      Object.assign(c, i < 3 ? { state: 'peck', z: 0, aim: { kind: 'rack', ref: rack }, peckT: 9, lx: c.x, ly: c.y, intent: 'AFTER YOUR PEAT', face: i % 2 ? 0 : Math.PI } : { state: 'circle', z: 42, cx: rack.x, cy: rack.y - 30, intent: 'CIRCLING' });
+      game.creatures.push(c);
+    }
   },
 
   /** Dusk on day four: the storm coming in, a palisade ghost being placed to close the ring. */
@@ -204,9 +214,10 @@ SCENES.boss = (game, api) => {
   hitCreature(game, boss, 26, p.aim, 'spear');
   game.hitstop = 0;
   for (let i = 0; i < 5; i++) api.step(game, 1 / 60);
-  Object.assign(boss, { x: p.x + 96, y: p.y - 2, state: 'lunge', face: Math.PI, vx: 0, vy: 0, flash: 0, intent: 'CHARGING THE LIGHT' });
+  Object.assign(boss, { x: p.x + 135, y: p.y + 62, face: Math.PI, vx: 0, vy: 0, flash: 0 });
+  setupBossShot(game, boss, p);
   const hit = game.pops.find((q) => q.big);
-  if (hit) { hit.x = boss.x - 4; hit.y = boss.y + 36; }
+  if (hit) { hit.x = boss.x + 66; hit.y = boss.y - 14; }
   game.parts = game.parts.filter((q) => !['#7a1e1e', '#a33a2a', '#3a1010'].includes(q.c));
   api.banner(game, 'The Last Night', 'OLD BLACKMUZZLE LEADS THE PACK · NO TORCH TURNS HIM · THE STAKES AND THE SPEAR WILL', '#ffb090', 6);
   game.banner.t = 1.2;

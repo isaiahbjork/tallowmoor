@@ -5,7 +5,7 @@
 import { generateMoor, terrainAt, makeRng, CAMP } from './moor.js';
 import { makeClock, readClock, makeWeather, stepWeather, drawRain, drawFog, drawClouds, NIGHTS_TO_SURVIVE } from './sky.js';
 import { makePack, addItem, RECIPES, craft, countOf, ITEMS } from './crafting.js';
-import { makeStructure, stepStructures, lightsOf, feedHearth, fillLantern, loadRack, emptyRack, STRUCTURES, BUILD_ORDER, canAfford, payFor, placementOk } from './building.js';
+import { makeStructure, stepStructures, lightsOf, feedHearth, fillLantern, loadRack, emptyRack, STRUCTURES, BUILD_ORDER, canAfford, payFor, placementOk, useSnare, useBarrel, feedBrazier } from './building.js';
 import { makeSurvivor, stepSurvivor } from './survivor.js';
 import { stepCreatures, stepSpawner } from './creatures.js';
 import { stepFx, drawParticles, drawPops, popText } from './combat.js';
@@ -17,6 +17,12 @@ import { initSound, sfx, stepSound, toggleMute } from './sound.js';
 import { currentObjectives, threatAnswers } from './objectives.js';
 import { drawAlmanac } from './almanac.js';
 import { drawChart, stepChart } from './chart.js';
+import { drawBlackmuzzleLane } from './blackmuzzle.js';
+import { frostOf, frozenGround, drawIce, drawRime } from './frost.js';
+import { spawnBeasts, drawBeast, drawBeastGlow, BEAST_BESTIARY } from './beasts.js';
+import { EXTRA_BEASTS } from './almanac.js';
+
+EXTRA_BEASTS.push(...BEAST_BESTIARY);
 import { setupShot } from './shots.js';
 
 const canvas = document.getElementById('moor');
@@ -36,6 +42,7 @@ resize();
 
 export function newGame(seed) {
   const world = generateMoor(seed);
+  frozenGround(world);
   const game = {
     seed, world, rng: makeRng(seed + 11), fxRng: makeRng(seed + 23),
     terrain: (x, y) => terrainAt(world, x, y),
@@ -51,6 +58,7 @@ export function newGame(seed) {
   addItem(game.pack, 'wood', 3);
   addItem(game.pack, 'berries', 4);
   game.clockNow = readClock(game.clock);
+  game.frost = frostOf(game.clockNow);
   game.lights = lightsOf(game.structures);
   return game;
 }
@@ -68,6 +76,7 @@ export function step(game, dt) {
   if (game.hitstop > 0) { game.hitstop -= dt; return; }
   game.clock.t += dt;
   game.clockNow = readClock(game.clock);
+  game.frost = frostOf(game.clockNow);
   phaseEvents(game);
   stepWeather(game.weather, dt, game.clock, game.rng);
   if (game.clockNow.isNight && game.weather.rain > 0.6 && game.rng() < dt * 0.05) { game.flash = 1; }
@@ -80,6 +89,9 @@ export function step(game, dt) {
   stepChart(game);
   stepCreatures(game, dt);
   stepSpawner(game, dt);
+  spawnBeasts(game, dt);
+  // the ice shuts Greenteeth under: once the pools freeze she cannot rise
+  if (game.frost.frozen) for (const c of game.creatures) if (c.kind === 'greenteeth' && !c.dead) { c.dead = true; c.deadAt = c.t; }
   stepStructures(game, dt);
   stepFx(game, dt);
   for (const n of game.world.nodes) {
@@ -120,7 +132,7 @@ function handleKeys(game) {
   const inp = game.input, ui = game.ui;
   if (inp.pressed('KeyC')) { ui.craftOpen = !ui.craftOpen; ui.buildOpen = false; ui.buildKind = null; }
   if (inp.pressed('KeyB')) { ui.buildOpen = !ui.buildOpen; ui.craftOpen = false; ui.buildKind = null; }
-  const digit = [1, 2, 3, 4, 5, 6, 7, 8].find((d) => inp.pressed(`Digit${d}`));
+  const digit = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => inp.pressed(`Digit${d}`));
   if (ui.craftOpen && digit && digit <= RECIPES.length) {
     const r = craft(game.pack, RECIPES[digit - 1], !!hud.nearestHearth(game, 70));
     popText(game, game.player.x, game.player.y - 36, r.why, r.ok ? '#a9d38a' : '#ff8a70');
@@ -128,7 +140,7 @@ function handleKeys(game) {
   } else if (ui.buildOpen && digit && digit <= BUILD_ORDER.length) {
     const k = BUILD_ORDER[digit - 1];
     if (canAfford(game.pack, k)) { ui.buildKind = k; ui.buildOpen = false; } else { sfx('deny'); popText(game, game.player.x, game.player.y - 36, 'NOT ENOUGH', '#ff8a70'); }
-  } else if (digit && !ui.craftOpen && !ui.buildOpen) game.pack.sel = digit - 1;
+  } else if (digit && digit <= 8 && !ui.craftOpen && !ui.buildOpen) game.pack.sel = digit - 1;
   if (inp.wheel && !ui.buildKind) game.pack.sel = (game.pack.sel + inp.wheel + 8) % 8;
   if (ui.buildKind) {
     if (inp.pressed('KeyR')) ui.buildTurn += Math.PI / 6;
@@ -165,7 +177,7 @@ function placeGhost(game) {
 }
 
 function useStructure(game) {
-  const s = nearest(game, ['rack', 'lantern'], 50);
+  const s = nearest(game, ['rack', 'lantern', 'snare', 'barrel', 'brazier'], 50);
   if (!s) return;
   if (s.kind === 'rack') {
     const got = emptyRack(game.pack, s);
@@ -176,6 +188,12 @@ function useStructure(game) {
   } else if (s.kind === 'lantern') {
     if (fillLantern(game.pack, s)) { popText(game, s.x, s.y - 44, '+90 s TALLOW', '#ffd27a'); sfx('feed'); }
     else popText(game, s.x, s.y - 44, 'NEEDS TALLOW', '#ff8a70');
+  } else if (s.kind === 'snare' || s.kind === 'barrel') {
+    const r = s.kind === 'snare' ? useSnare(game.pack, s) : useBarrel(game.pack, s);
+    popText(game, s.x, s.y - 34, r.text, r.ok ? '#fff1c8' : '#ff8a70'); sfx(r.ok ? 'pickup' : 'deny');
+  } else if (s.kind === 'brazier') {
+    if (feedBrazier(game.pack, s)) { popText(game, s.x, s.y - 40, '+90 s BRAZIER', '#ffcf6a'); sfx('feed'); }
+    else popText(game, s.x, s.y - 40, 'NEEDS DRY PEAT', '#ff8a70');
   }
 }
 
@@ -186,6 +204,8 @@ function contextHint(game) {
   if (h && h.fuel < 60) return countOf(game.pack, 'wood') + countOf(game.pack, 'drypeat') ? 'F · FEED THE FIRE BEFORE IT SHRINKS' : 'THE FIRE IS LOW AND YOUR PACK HAS NO FUEL';
   const r = nearest(game, ['rack'], 50);
   if (r) return r.dry ? 'E · TAKE DRY PEAT' : countOf(game.pack, 'peat') ? 'E · HANG WET PEAT TO DRY' : '';
+  const sn = nearest(game, ['snare', 'barrel'], 50);
+  if (sn && (sn.caught || sn.water >= 1)) return sn.kind === 'snare' ? 'E · TAKE THE SNARED HARE' : 'E · DRAW CLEAN WATER';
   const l = nearest(game, ['lantern'], 50);
   if (l && l.fuel <= 0) return countOf(game.pack, 'tallow') ? 'E · FILL THE LANTERN WITH TALLOW' : 'LANTERN NEEDS TALLOW: RENDER 2 FAT AT THE HEARTH';
   if (p.hunger < 30) return 'HUNGRY · SELECT FOOD AND CLICK TO EAT';
@@ -226,20 +246,23 @@ export function render(game) {
 function renderWorld(game, cam, view, ox, oy) {
   g.save(); g.translate(ox, oy);
   drawGround(g, game.world, cam, view);
+  drawIce(g, game, cam, view);
   drawTufts(g, game.world, cam, view, game.time, game.weather.wind);
+  drawRime(g, game, cam, view);
   for (const d of game.drops) drawDrop(g, d, game.time);
   const ents = [];
   const vis = (x, y, m = 90) => Math.abs(x - cam.x) < view.w / 2 + m && Math.abs(y - cam.y) < view.h / 2 + m;
   for (const n of game.world.nodes) if (vis(n.x, n.y)) ents.push([n.y, () => drawNode(g, n, game.time, game.weather.wind)]);
   for (const s of game.world.stones) if (vis(s.x, s.y)) ents.push([s.y, () => drawStandingStone(g, s)]);
   for (const s of game.structures) if (vis(s.x, s.y)) ents.push([s.y, () => drawStructure(g, s, game.time)]);
-  const DRAW = { hound: drawHound, hare: drawHare, wraith: drawWraith, adder: drawAdder };
+  const DRAW = { hound: drawHound, hare: drawHare, wraith: drawWraith, adder: drawAdder, greenteeth: drawBeast, crow: drawBeast };
   for (const c of game.creatures) if (vis(c.x, c.y)) ents.push([c.y, () => DRAW[c.kind](g, c, game.time)]);
   ents.push([game.player.y, () => drawKeeper(g, game.player, game.pack.slots[game.pack.sel], game.time)]);
   if (game.ui.buildKind) {
     const { x, y } = game.mouseWorld, ok = placementOk(game, game.ui.buildKind, x, y);
     ents.push([y, () => drawGhost(game, x, y, ok)]);
   }
+  drawBlackmuzzleLane(g, game, game.time);
   ents.sort((a, b) => a[0] - b[0]);
   for (const [, fn] of ents) fn();
   drawParticles(g, game);
@@ -252,7 +275,9 @@ function renderWorld(game, cam, view, ox, oy) {
     for (const c of game.creatures) {
       if (c.kind === 'wraith') drawWraithGlow(g, c, game.time);
       else if (c.kind === 'hound') drawHoundEyes(g, c);
+      else if (c.kind === 'greenteeth') drawBeastGlow(g, c, game.time);
     }
+    drawBlackmuzzleLane(g, game, game.time, true);
     g.restore();
   }
 }

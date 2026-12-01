@@ -54,11 +54,16 @@ export function threatAnswers(game) {
   const walls = game.structures.filter((s) => s.kind === 'palisade').length;
   const stakes = game.structures.filter((s) => s.kind === 'stakes').length;
   const hearth = game.structures.find((s) => s.kind === 'hearth');
+  const alpha = game.creatures.filter((c) => c.alpha && !c.dead).length;
   const rows = [
-    { kind: 'hound', name: 'MOORHOUND', n: abroad('hound'), answer: 'fears light', kit: [['TORCH', torch], [`${walls} WALLS`, walls > 0], [`${stakes} STAKES`, stakes > 0]] },
+    { kind: 'alpha', name: 'OLD BLACKMUZZLE', n: alpha, answer: 'charges in a line', kit: [['ROLL ASIDE', game.player.stamina >= 24], ['LURE TO A WALL', walls > 0], ['STAKES', stakes > 0]] },
+    { kind: 'hound', name: 'MOORHOUND', n: abroad('hound') - alpha, answer: 'fears light', kit: [['TORCH', torch], [`${walls} WALLS`, walls > 0], [`${stakes} STAKES`, stakes > 0]] },
     { kind: 'wraith', name: 'WRAITH', n: abroad('wraith'), answer: 'drinks fire', kit: [['TORCH ×3 DMG', torch], ['FED FIRE', !!hearth && hearth.fuel > 60]] },
     { kind: 'adder', name: 'BOG ADDER', n: abroad('adder'), answer: 'bites, poisons', kit: [['SPEAR REACH', spear], ['ROLL CLEAR', game.player.stamina >= 24]] },
+    { kind: 'greenteeth', name: 'GREENTEETH', n: abroad('greenteeth'), answer: 'drags you under', kit: [['ROLL FREE', game.player.stamina >= 24], ['TORCH SINKS HER', torch]] },
+    { kind: 'crow', name: 'BOG CROWS', n: abroad('crow'), answer: 'steal your peat', kit: [['LIT LANTERN', game.structures.some((s) => s.kind === 'lantern' && s.fuel > 0)], ['SCARE THEM', true]] },
   ];
   const c = game.clockNow;
-  return rows.filter((r) => r.n > 0 || (c.isNight && r.kind !== 'adder') || (!c.isNight && r.kind === 'adder'));
+  // the board keeps to what is abroad, plus the night's regulars once it is dark; at most four rows fit
+  return rows.filter((r) => r.n > 0 || (c.isNight && (r.kind === 'hound' || r.kind === 'wraith')) || (!c.isNight && r.kind === 'adder')).slice(0, 4);
 }

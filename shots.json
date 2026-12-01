@@ -1,6 +1,6 @@
 [
-  { "name": "1-night.jpg", "query": "?shot=night&seed=7", "note": "cover: night 3 in driving rain, a hound lunging into the torchlight, the fire-or-wall banner, four needs" },
-  { "name": "2-day.jpg", "query": "?shot=day&seed=7", "note": "midday, day 2: cutting peat at the bog, an adder reared, the craft board open" },
-  { "name": "3-chart.jpg", "query": "?shot=chart&seed=7", "note": "the keeper's chart (M): five named grounds, the walked moor unfogged, every creature abroad" },
+  { "name": "1-boss.jpg", "query": "?shot=boss&seed=7", "note": "cover: the last night in hard frost; Old Blackmuzzle lowers his head and his charge lane is marked on the ground; the boss bar says what to do" },
+  { "name": "2-day.jpg", "query": "?shot=day&seed=7", "note": "midday, day 2: cutting peat at the bog; crows on the drying rack, a snared hare, a rain barrel, an adder reared; the nine-recipe craft board open" },
+  { "name": "3-almanac.jpg", "query": "?shot=almanac&seed=7", "note": "the keeper's almanac (J): seven creatures with counters, nine recipes, eight works, the seven nights and the long cold" },
   { "name": "4-won.jpg", "query": "?shot=won&seed=7", "note": "the seventh dawn: the run's ledger over the camp" }
 ]

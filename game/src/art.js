@@ -1,6 +1,8 @@
 // art.js — the hand-drawn moor, painted in code with one ink line and one light from the upper left:
 // gold autumn birch over purple heather, the oxblood-cloaked keeper, lean ember-eyed moorhounds,
-// smoky peat wraiths, the stone-ring hearth, lashed palisades, tallow lanterns and the peat rack.
+// smoky peat wraiths, the stone-ring hearth, lashed palisades, tallow lanterns and the peat rack,
+// thorn hedges, reed snares (with the snared hare), rain barrels and the peat brazier; and the item
+// icons, down to the hide, the hide cloak and the cup of bilberry tea.
 
 import { WORLD } from './moor.js';
 
@@ -460,7 +462,143 @@ export function drawStructure(g, s, t, ghost = false) {
   else if (s.kind === 'stakes') drawStakes(g, s);
   else if (s.kind === 'lantern') drawLantern(g, s, t);
   else if (s.kind === 'rack') drawRack(g, s);
+  else if (s.kind === 'thorns') drawThorns(g, s, hit);
+  else if (s.kind === 'snare') drawSnare(g, s, t);
+  else if (s.kind === 'barrel') drawBarrel(g, s, t);
+  else if (s.kind === 'brazier') drawBrazier(g, s, t);
   g.restore();
+}
+
+/** A thorn hedge along its line: dark gorse-and-blackthorn clumps, pale thorns, red haws; it thins as it breaks. */
+function drawThorns(g, s, hit) {
+  const cx = Math.cos(s.angle), cy = Math.sin(s.angle);
+  const dmg = 1 - s.hp / s.max;
+  g.fillStyle = 'rgba(20,14,20,0.3)';
+  g.beginPath(); g.ellipse(s.x + 3, s.y + 2, 23, 7, s.angle, 0, TAU); g.fill();
+  const pts = [];
+  for (let i = 0; i < 5; i++) { const k = (i / 4) * 2 - 1; pts.push({ x: s.x + cx * k * 17, y: s.y + cy * k * 17, i }); }
+  pts.sort((a, b) => a.y - b.y);
+  for (const p of pts) {
+    if (dmg > 0.6 && p.i % 2) continue;
+    const h = 13 + ((p.i * 7) % 3) * 2 - dmg * 4;
+    const x = p.x + hit, y = p.y;
+    // stems
+    g.strokeStyle = '#4a3324'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y - h * 0.8); g.moveTo(x, y); g.lineTo(x + 4, y - h * 0.7); g.moveTo(x, y); g.lineTo(x + 0.5, y - h); g.stroke();
+    // the clump
+    g.fillStyle = dmg > 0.5 ? '#4a4a2c' : '#3e5230'; g.strokeStyle = INK; g.lineWidth = 1.1;
+    g.beginPath(); g.ellipse(x, y - h * 0.62, 8.5, h * 0.5, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = dmg > 0.5 ? '#5e5a36' : '#557040';
+    g.beginPath(); g.ellipse(x - 2, y - h * 0.75, 4.5, h * 0.26, -0.3, 0, TAU); g.fill();
+    // thorns sticking out
+    g.strokeStyle = '#e4d6b0'; g.lineWidth = 1;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + p.i;
+      const bx = x + Math.cos(a) * 7.5, by = y - h * 0.62 + Math.sin(a) * h * 0.45;
+      g.moveTo(bx, by); g.lineTo(bx + Math.cos(a) * 3.2, by + Math.sin(a) * 3.2);
+    }
+    g.stroke();
+    // haws
+    g.fillStyle = '#c03a2a';
+    g.beginPath(); g.arc(x + 3, y - h * 0.5, 1.3, 0, TAU); g.arc(x - 4, y - h * 0.4, 1.1, 0, TAU); g.fill();
+  }
+}
+
+/** A reed snare: a peg and a noose of twisted reed; when it has caught, the hare lies in it. */
+function drawSnare(g, s, t) {
+  shadow(g, s.x, s.y, 9, 3, 0.25);
+  g.strokeStyle = INK; g.lineWidth = 1;
+  // peg
+  g.fillStyle = '#7a5638';
+  g.beginPath(); g.moveTo(s.x - 7, s.y + 1); g.lineTo(s.x - 6, s.y - 9); g.lineTo(s.x - 4, s.y - 9); g.lineTo(s.x - 4.5, s.y + 1); g.closePath(); g.fill(); g.stroke();
+  // reed line to the noose
+  g.strokeStyle = '#c4b464'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(s.x - 5, s.y - 7); g.quadraticCurveTo(s.x, s.y - 9, s.x + 3, s.y - 4); g.stroke();
+  if (s.caught) {
+    // the snared hare, on its side, ears flat
+    g.save(); g.translate(s.x + 5, s.y - 3);
+    g.fillStyle = '#9a7a58'; g.strokeStyle = INK; g.lineWidth = 1.1;
+    g.beginPath(); g.ellipse(0, 0, 7.5, 4, 0.1, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(-6.5, -1.5, 3.3, 2.8, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#7a5c40';
+    g.beginPath(); g.ellipse(-11, -3, 4.5, 1.2, 0.3, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#f2eadb'; g.beginPath(); g.arc(7, -1, 2, 0, TAU); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-8, -2.4); g.lineTo(-6.6, -2.4); g.stroke();
+    g.restore();
+    g.strokeStyle = '#c4b464'; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(s.x + 1, s.y - 4, 2.2, 3.6, 0, 0, TAU); g.stroke();
+    // a nudge to come and take it
+    const bob = Math.sin(t * 4) * 1.5;
+    g.fillStyle = '#fff1c8'; g.strokeStyle = INK; g.lineWidth = 1;
+    g.beginPath(); g.arc(s.x + 5, s.y - 17 + bob, 2.2, 0, TAU); g.fill(); g.stroke();
+  } else {
+    // the open noose, held up on a bent reed
+    g.strokeStyle = '#d6c47a'; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(s.x + 6, s.y - 5, 4.5, 5.5, 0.2, 0, TAU); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 0.6;
+    g.beginPath(); g.ellipse(s.x + 6, s.y - 5, 5.4, 6.4, 0.2, 0, TAU); g.stroke();
+  }
+}
+
+/** A rain barrel: staves, two hoops, the water it holds showing at the top, and notches for each cup. */
+function drawBarrel(g, s, t) {
+  shadow(g, s.x, s.y, 12, 4);
+  const w = 11, h = 24, top = s.y - h;
+  g.strokeStyle = INK; g.lineWidth = 1.2;
+  g.fillStyle = '#7a5638';
+  g.beginPath();
+  g.moveTo(s.x - w, top); g.quadraticCurveTo(s.x - w - 2.5, s.y - h / 2, s.x - w, s.y);
+  g.lineTo(s.x + w, s.y); g.quadraticCurveTo(s.x + w + 2.5, s.y - h / 2, s.x + w, top);
+  g.closePath(); g.fill(); g.stroke();
+  // staves
+  g.strokeStyle = 'rgba(28,20,17,0.55)'; g.lineWidth = 0.9;
+  for (const dx of [-5.5, 0, 5.5]) { g.beginPath(); g.moveTo(s.x + dx, top + 1); g.lineTo(s.x + dx, s.y - 1); g.stroke(); }
+  g.fillStyle = '#9a7450'; g.fillRect(s.x - w + 2, top + 2, 2.4, h - 4);
+  // hoops
+  g.fillStyle = '#3a3430'; g.strokeStyle = INK; g.lineWidth = 0.8;
+  for (const y of [top + 5, s.y - 6]) { g.fillRect(s.x - w - 1.5, y - 1.4, w * 2 + 3, 2.8); g.strokeRect(s.x - w - 1.5, y - 1.4, w * 2 + 3, 2.8); }
+  // rim and water
+  g.fillStyle = '#5e4028'; g.strokeStyle = INK; g.lineWidth = 1.1;
+  g.beginPath(); g.ellipse(s.x, top, w, 3.6, 0, 0, TAU); g.fill(); g.stroke();
+  const k = s.water / BARREL_MAX_ART;
+  if (s.water > 0) {
+    g.fillStyle = k >= 1 ? '#9ad8ee' : '#6fb4d0';
+    g.beginPath(); g.ellipse(s.x, top + 0.4, w - 1.8, 2.6, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 0.8;
+    const r = ((t * 0.8) % 1) * 5;
+    g.beginPath(); g.ellipse(s.x - 2, top + 0.4, r, r * 0.35, 0, 0, TAU); g.stroke();
+  } else {
+    g.fillStyle = '#2a201b'; g.beginPath(); g.ellipse(s.x, top + 0.4, w - 1.8, 2.6, 0, 0, TAU); g.fill();
+  }
+  // a notch per cup held
+  for (let i = 0; i < BARREL_MAX_ART; i++) {
+    g.fillStyle = i < s.water ? '#8fd0e8' : 'rgba(28,20,17,0.6)';
+    g.fillRect(s.x - 7 + i * 4, s.y - 13, 2.6, 4);
+  }
+}
+const BARREL_MAX_ART = 4;
+
+/** A peat brazier: an iron bowl on three legs, glowing peat blocks, a small flame while it has fuel. */
+function drawBrazier(g, s, t) {
+  shadow(g, s.x, s.y, 11, 4);
+  g.strokeStyle = INK; g.lineWidth = 1.1;
+  g.strokeStyle = '#2d2a28'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(s.x - 8, s.y); g.lineTo(s.x - 5, s.y - 12); g.moveTo(s.x + 8, s.y); g.lineTo(s.x + 5, s.y - 12); g.moveTo(s.x, s.y + 2); g.lineTo(s.x, s.y - 11); g.stroke();
+  g.fillStyle = '#3e3834'; g.strokeStyle = INK; g.lineWidth = 1.1;
+  g.beginPath(); g.moveTo(s.x - 11, s.y - 16); g.quadraticCurveTo(s.x, s.y - 4, s.x + 11, s.y - 16); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#5a524c'; g.beginPath(); g.ellipse(s.x, s.y - 16, 11, 3, 0, 0, TAU); g.fill(); g.stroke();
+  const lit = s.fuel > 0;
+  for (const dx of [-5, 0, 5]) {
+    g.fillStyle = lit ? (dx ? '#c4602a' : '#ff8a3a') : '#4a3a30'; g.strokeStyle = INK; g.lineWidth = 0.8;
+    g.fillRect(s.x + dx - 2.4, s.y - 19, 4.8, 3.6); g.strokeRect(s.x + dx - 2.4, s.y - 19, 4.8, 3.6);
+  }
+  if (lit) {
+    drawFlame(g, s.x, s.y - 17, Math.min(0.75, 0.42 + s.fuel / 400), t);
+  } else {
+    g.strokeStyle = 'rgba(180,180,190,0.35)'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(s.x, s.y - 19); g.quadraticCurveTo(s.x + 4 + Math.sin(t) * 2, s.y - 28, s.x - 1, s.y - 36); g.stroke();
+  }
 }
 
 function drawHearth(g, s, t) {
@@ -649,7 +787,35 @@ export function drawIcon(g, id, x, y, s) {
       else { g.fillStyle = '#5a7a3a'; g.beginPath(); g.arc(-2, -4.8, 1.1, 0, TAU); g.arc(2.4, -4.4, 0.8, 0, TAU); g.fill(); }
       break;
     }
+    case 'hide':
+      // a pegged-out pelt
+      g.fillStyle = '#b08a5e';
+      g.beginPath(); g.moveTo(-5, -8); g.quadraticCurveTo(0, -6, 5, -8); g.lineTo(8, -3); g.quadraticCurveTo(6, 0, 8, 4); g.lineTo(5, 8);
+      g.quadraticCurveTo(0, 6, -5, 8); g.lineTo(-8, 4); g.quadraticCurveTo(-6, 0, -8, -3); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#d8b88a'; g.beginPath(); g.ellipse(0, 0, 3.4, 4.8, 0, 0, TAU); g.fill();
+      g.fillStyle = '#7a5c40'; g.fillRect(-3, -4, 1.4, 1.4); g.fillRect(2, 2, 1.4, 1.4); g.fillRect(3, -3, 1.2, 1.2);
+      break;
+    case 'cloak':
+      // a hooded hide cloak with a fur collar and a bone clasp
+      g.fillStyle = '#7a5a3c';
+      g.beginPath(); g.moveTo(-3, -6); g.quadraticCurveTo(-8, 2, -8, 9); g.lineTo(8, 9); g.quadraticCurveTo(8, 2, 3, -6); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#5e4430'; g.beginPath(); g.arc(0, -6, 4.6, Math.PI, 0); g.lineTo(3, -4); g.lineTo(-3, -4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#d8c49a'; g.beginPath(); g.ellipse(0, -3.4, 5.2, 1.8, 0, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(28,20,17,0.5)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-3, 0); g.lineTo(-4.5, 8); g.moveTo(3, 0); g.lineTo(4.5, 8); g.stroke();
+      g.fillStyle = '#efe6d0'; g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.arc(0, -1.6, 1.3, 0, TAU); g.fill(); g.stroke();
+      break;
+    case 'tea': {
+      // the horn cup, purple-red with bilberry, steaming
+      g.fillStyle = '#d9c9a0'; g.beginPath(); g.moveTo(-6, -5); g.lineTo(6, -5); g.lineTo(4, 7); g.quadraticCurveTo(0, 9, -4, 7); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7a2e4a'; g.beginPath(); g.ellipse(0, -4.6, 5.4, 1.8, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(120,90,50,0.5)'; g.fillRect(-5, 1, 10, 1.4);
+      g.strokeStyle = 'rgba(255,190,140,0.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -7); g.quadraticCurveTo(-3, -9.5, 0, -11); g.quadraticCurveTo(2.5, -12.5, 0.5, -14); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 1;
+      g.fillStyle = '#3a3c7a'; g.beginPath(); g.arc(6, 4, 2.4, 0, TAU); g.fill(); g.stroke();
+      break;
+    }
     case 'palisade': case 'stakes': case 'lantern': case 'rack': case 'hearth':
+    case 'thorns': case 'snare': case 'barrel': case 'brazier':
       drawStructureIcon(g, id);
       break;
     default:
@@ -672,5 +838,29 @@ function drawStructureIcon(g, id) {
   } else if (id === 'hearth') {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; g.fillStyle = '#a29d92'; g.beginPath(); g.arc(Math.cos(a) * 6, Math.sin(a) * 3 + 3, 2.2, 0, TAU); g.fill(); }
     drawFlame(g, 0, 3, 0.38, performance.now() / 1000, true);
+  } else if (id === 'thorns') {
+    for (const [dx, dy, r] of [[-5, 2, 4.2], [5, 2, 4.2], [0, -1, 5]]) {
+      g.fillStyle = '#3e5230'; g.beginPath(); g.arc(dx, dy, r, 0, TAU); g.fill(); g.stroke();
+    }
+    g.strokeStyle = '#e4d6b0'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(-9, 1); g.lineTo(-11, 0); g.moveTo(9, 1); g.lineTo(11, 0); g.moveTo(0, -6); g.lineTo(0, -9); g.moveTo(-4, -4); g.lineTo(-6, -7); g.moveTo(4, -4); g.lineTo(6, -7); g.stroke();
+    g.fillStyle = '#c03a2a'; g.beginPath(); g.arc(2, 1, 1.3, 0, TAU); g.arc(-5, 3, 1.2, 0, TAU); g.fill();
+  } else if (id === 'snare') {
+    g.fillStyle = '#7a5638'; g.beginPath(); g.moveTo(-7, 8); g.lineTo(-6, -6); g.lineTo(-3.5, -6); g.lineTo(-4, 8); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#c4b464'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-4.5, -4); g.quadraticCurveTo(0, -7, 2, -2); g.stroke();
+    g.beginPath(); g.ellipse(4, 2, 4, 5, 0.2, 0, TAU); g.stroke();
+  } else if (id === 'barrel') {
+    g.fillStyle = '#7a5638';
+    g.beginPath(); g.moveTo(-6, -7); g.quadraticCurveTo(-8.5, 0, -6, 8); g.lineTo(6, 8); g.quadraticCurveTo(8.5, 0, 6, -7); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#3a3430'; g.fillRect(-7.5, -4, 15, 2); g.fillRect(-7.5, 3.5, 15, 2);
+    g.fillStyle = '#8fd0e8'; g.beginPath(); g.ellipse(0, -7, 5.4, 1.8, 0, 0, TAU); g.fill(); g.stroke();
+  } else if (id === 'brazier') {
+    g.strokeStyle = '#2d2a28'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-5, 9); g.lineTo(-3, 1); g.moveTo(5, 9); g.lineTo(3, 1); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 1.2;
+    g.fillStyle = '#3e3834'; g.beginPath(); g.moveTo(-8, -1); g.quadraticCurveTo(0, 8, 8, -1); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c4602a'; g.fillRect(-5, -3, 3.4, 2.4); g.fillRect(1.6, -3, 3.4, 2.4);
+    drawFlame(g, 0, -1, 0.3, performance.now() / 1000, true);
   }
 }

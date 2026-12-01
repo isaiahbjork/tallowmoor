@@ -12,13 +12,13 @@ const SERIF = (w, s, it = false) => `${it ? 'italic ' : ''}${w} ${s}px "Fraunces
 const CELL = 100, N = WORLD.w / CELL;
 
 const GROUNDS = [
-  { band: 'water', name: 'The Black Pools', rgb: [78, 104, 112], gives: ['bogwater', 'reed'], what: 'BOG WATER · REED', note: 'Wading halves your pace and chills you. Hares will not cross.' },
+  { band: 'water', name: 'The Black Pools', rgb: [78, 104, 112], gives: ['bogwater', 'reed'], what: 'BOG WATER · REED', note: 'Wading chills you. By night Greenteeth waits under the water.' },
   { band: 'peat', name: 'The Turf Cuttings', rgb: [96, 74, 52], gives: ['peat', 'reed'], what: 'WET PEAT · REED', note: 'Soft going. Dry the peat on a rack: 14 s becomes 120 s.' },
   { band: 'heather', name: 'Ling Heath', rgb: [128, 86, 112], gives: ['berries', 'wood'], what: 'BILBERRY · BIRCH · STONE', note: 'Bog adders lie coiled in the heather by day.' },
   { band: 'grass', name: 'The Bent Moor', rgb: [150, 138, 78], gives: ['wood', 'berries'], what: 'BIRCH · BILBERRY', note: 'Birch stands and grazing hares. The hounds hunt it at night.' },
   { band: 'rock', name: 'Grey Tor', rgb: [128, 124, 116], gives: ['stone'], what: 'STONE', note: 'Stone for axes, hearths and stake traps.' },
 ];
-const DOT = { hound: '#ff6a4e', wraith: '#bcd6ff', adder: '#d8e07a', hare: '#e8d6b4' };
+const DOT = { hound: '#ff6a4e', wraith: '#bcd6ff', adder: '#d8e07a', hare: '#e8d6b4', greenteeth: '#7fe0b0', crow: '#cbbfe0' };
 const NODE_DOT = { birch: '#e8efe0', stone: '#bdb8ac', peatbank: '#3a2a1c', reeds: '#7fb8a8', bilberry: '#8a6ac8' };
 
 function text(g, s, x, y, font, color = CREAM, align = 'left') {
@@ -170,12 +170,12 @@ export function drawChart(g, game, view) {
   y += 18;
   const counts = {};
   for (const c of game.creatures) if (!c.dead) counts[c.alpha ? 'alpha' : c.kind] = (counts[c.alpha ? 'alpha' : c.kind] || 0) + 1;
-  const legend = [['hound', 'MOORHOUND'], ['wraith', 'PEAT WRAITH'], ['adder', 'BOG ADDER'], ['hare', 'MOOR HARE']];
+  const legend = [['hound', 'MOORHOUND'], ['wraith', 'PEAT WRAITH'], ['greenteeth', 'GREENTEETH'], ['adder', 'BOG ADDER'], ['hare', 'MOOR HARE'], ['crow', 'BOG CROWS']];
   legend.forEach(([kind, name], i) => {
-    const lx = kx + (i % 2) * (kw / 2), ly = y + Math.floor(i / 2) * 15;
+    const lx = kx + (i % 3) * (kw / 3), ly = y + Math.floor(i / 3) * 15;
     g.fillStyle = DOT[kind]; g.beginPath(); g.arc(lx + 4, ly - 3, 3, 0, Math.PI * 2); g.fill();
-    text(g, name, lx + 12, ly, F(700, 9.5), CREAM);
-    text(g, counts[kind] ? `×${counts[kind]}` : '—', lx + kw / 2 - 10, ly, F(700, 9.5), counts[kind] ? DOT[kind] : DIM, 'right');
+    text(g, name, lx + 12, ly, F(700, 9), CREAM);
+    text(g, counts[kind] ? `×${counts[kind]}` : '—', lx + kw / 3 - 8, ly, F(700, 9), counts[kind] ? DOT[kind] : DIM, 'right');
   });
   y += 32;
   const walked = game.seen.reduce((s, v) => s + v, 0) / (N * N);

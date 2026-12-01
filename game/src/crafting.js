@@ -1,5 +1,7 @@
 // crafting.js — what can be carried and what it makes: the item book, the eight-slot pack, and the
-// recipes. Every recipe spends one thing to save another: tallow lights a lantern OR binds a wound.
+// recipes. Every recipe spends one thing to save another: tallow lights a lantern OR binds a wound,
+// boiled water quenches you OR steeps bilberry tea that warms you too, and hide from hares and
+// hounds sews into a cloak that keeps out the night air and the rain.
 
 export const ITEMS = {
   wood: { name: 'Birch', short: 'WOOD', stack: 20, note: 'Burns 40 s · builds walls' },
@@ -18,6 +20,9 @@ export const ITEMS = {
   bandage: { name: 'Bandage', short: 'BANDAGE', stack: 5, heal: 32, note: 'Use: health +32' },
   bogwater: { name: 'Bog water', short: 'BOG WATER', stack: 5, drink: 26, harm: 4, note: 'Drink raw: +26, sickens' },
   water: { name: 'Boiled water', short: 'BOILED', stack: 5, drink: 40, note: 'Drink: thirst +40' },
+  hide: { name: 'Hide', short: 'HIDE', stack: 10, note: 'From hares and hounds · cloaks' },
+  cloak: { name: 'Hide cloak', short: 'CLOAK', stack: 1, tool: true, note: 'In the pack: night and rain chill −40%' },
+  tea: { name: 'Bilberry tea', short: 'TEA', stack: 5, drink: 30, warm: 25, note: 'Drink: thirst +30, warmth +25' },
 };
 
 export const RECIPES = [
@@ -28,6 +33,8 @@ export const RECIPES = [
   { id: 'boil', out: 'water', n: 1, cost: { bogwater: 1 }, hearth: true, why: '+40 thirst, no fever' },
   { id: 'tallow', out: 'tallow', n: 1, cost: { fat: 2 }, hearth: true, why: 'lantern fuel' },
   { id: 'bandage', out: 'bandage', n: 1, cost: { reed: 2, tallow: 1 }, why: 'health +32' },
+  { id: 'cloak', out: 'cloak', n: 1, cost: { hide: 3, reed: 1 }, hearth: true, why: 'cold bites 40% less' },
+  { id: 'tea', out: 'tea', n: 1, cost: { berries: 2, water: 1 }, hearth: true, why: '+25 warmth too' },
 ];
 
 export const PACK_SLOTS = 8;
