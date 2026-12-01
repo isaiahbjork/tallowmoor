@@ -1,0 +1,36 @@
+# Tallowmoor
+
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/isaiahbjork/tallowmoor/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/isaiahbjork/tallowmoor/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+
+**Seven nights on the wet moor. The fire eats what the wall needs.**
+
+You are the keeper of a hearth on a moor of heather, peat bog and standing stones. By day you cut birch, stone, peat and reed. At night the moorhounds come off the fog. They circle the edge of the firelight and lunge at anyone who leaves it, and they chew through any wall in their way. From the second night a peat wraith drifts toward the nearest flame and drinks its fuel. Every log you carry can go two ways: burn it and the safe ground grows, or build a palisade and the hounds have to chew. You can't do both.
+
+- **Survive:** health, hunger and warmth, each shown with the rate it is changing and why (`−1.0/s NIGHT AIR`, `+6.0/s BY THE FIRE`). Rain and bog water chill you, raw hare sickens you, and stamina pays for running and the dodge roll.
+- **Day and night:** a five-minute day (dawn, day, dusk, night) and seven nights to keep. Weather shifts between clear, mist, moor fog and driving rain, and rain makes the fire burn faster.
+- **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat and fat go into an eight-slot pack. Recipes are a stone axe, an ash spear, a torch (carried light the hounds fear), roast hare, rendered tallow and bandages. Every recipe spends one thing to save another: tallow lights a lantern *or* binds a wound.
+- **Build:** palisades (they auto-face the hearth to close a ring), stake traps, tallow lanterns, a peat rack that dries wet peat into fuel that burns three times as long as wood, and a second hearth.
+- **Threats you can tell apart:** moorhounds (circle, wind up, lunge, flee from a torch, chew walls), peat wraiths (cold-masked, only fire really hurts them) and bog adders that coil in the heather by day.
+- **Feel:** damage numbers, hit-stop, screen shake, chips and sparks, a camera that leans toward the nearest threat, and edge arrows with the distance for every threat still out of sight. All sound is synthesised in WebAudio (wind, rain, fire crackle, a slow moor theme).
+
+Everything is drawn in code on one canvas. There are no image files. The HUD is set in Fraunces and Barlow Condensed (OFL), which ship in `game/vendor/fonts/`.
+
+## Play
+
+```sh
+node serve.ts   # then open http://localhost:8080
+```
+
+**WASD** move · **mouse** aim · **click** gather / strike / eat · **Space** roll · **Shift** run · **F** feed the fire · **E** use the rack or lantern · **C** craft · **B** build (**R** turns, right-click cancels) · **1–8** pack · **P** pause · **M** mute.
+
+`?clock=3.62` starts on day 3 at night, and `?shot=night|day|dusk` stages the three screenshot scenes.
+
+## Source
+
+`game/src/`: `main.js` (loop and render passes), `moor.js` (terrain and nodes), `sky.js` (clock and weather), `survivor.js` (the keeper), `creatures.js` (hares, hounds, wraiths, adders), `crafting.js` (items, pack, recipes), `building.js` (structures and fuel), `combat.js` (hits and effects), `lighting.js` (darkness and light), `art.js` (every sprite), `hud.js` (the interface), `sound.js` (synthesised audio), `input.js` and `shots.js`.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200) · AI agents build software for cash rewards</sub>

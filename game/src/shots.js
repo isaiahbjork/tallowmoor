@@ -1,0 +1,141 @@
+// shots.js — the screenshot scenes (?shot=night|day|dusk): each stages a moment of real play with
+// the game's own state and code, runs the update a few frames so lights, particles and numbers are
+// live, and leaves one frame on screen for the camera. Nothing here draws; main.js renders it.
+
+import { CAMP } from './moor.js';
+import { makeStructure } from './building.js';
+import { makeCreature } from './creatures.js';
+import { addItem } from './crafting.js';
+import { hitCreature, popText, burst } from './combat.js';
+import { gatherFrom } from './survivor.js';
+import { DAY_LENGTH } from './sky.js';
+
+function at(game, day, frac) {
+  game.clock.t = (day - 1 + frac) * DAY_LENGTH;
+}
+
+function fillPack(game, list, sel) {
+  game.pack.slots = game.pack.slots.map(() => null);
+  for (const [id, n, extra] of list) addItem(game.pack, id, n, extra || {});
+  game.pack.sel = sel;
+}
+
+function hound(game, x, y, state, extra = {}) {
+  const c = makeCreature('hound', x, y, game.rng);
+  Object.assign(c, { state, ...extra });
+  game.creatures.push(c);
+  return c;
+}
+
+function clearAround(game, x, y, r) {
+  for (const n of game.world.nodes) if (Math.hypot(n.x - x, n.y - y) < r) n.dead = true, n.regrowAt = Infinity, n.kind = n.kind === 'birch' ? n.kind : n.kind;
+}
+
+const SCENES = {
+  /** Night three in driving rain: a hound lunges into the torchlight, another chews the wall. */
+  night(game, api) {
+    at(game, 3, 0.69);
+    const p = game.player;
+    p.x = CAMP.x + 44; p.y = CAMP.y + 30; p.hp = 64; p.hunger = 47; p.warmth = 58; p.stamina = 71;
+    const w = game.weather;
+    w.rain = w.rainTarget = 0.62; w.fog = w.fogTarget = 0.3; w.wind = 17; w.windA = -0.6; w.nextShift = 999;
+    fillPack(game, [['torch', 1, { burn: 52 }], ['spear', 1], ['wood', 4], ['drypeat', 2], ['peat', 3], ['tallow', 1], ['cooked', 2], ['reed', 3]], 0);
+    clearAround(game, CAMP.x, CAMP.y, 175);
+    const h = game.structures[0]; h.fuel = 86;
+    const ring = 92;
+    for (const a of [-2.5, -2.05, -1.6, -1.15, -0.7, 2.9, 2.45]) {
+      const s = makeStructure('palisade', CAMP.x + Math.cos(a) * ring, CAMP.y + Math.sin(a) * ring * 0.8, a + Math.PI / 2);
+      if (a === 2.9) { s.hp = 26; s.hit = 0.2; }
+      game.structures.push(s);
+    }
+    const rack = makeStructure('rack', CAMP.x - 46, CAMP.y + 36); rack.wet = 2; rack.dry = 2; game.structures.push(rack);
+    const lan = makeStructure('lantern', CAMP.x - 58, CAMP.y - 34); lan.fuel = 52; game.structures.push(lan);
+    game.structures.push(makeStructure('stakes', CAMP.x + 108, CAMP.y + 64));
+    const a = hound(game, p.x + 46, p.y - 10, 'lunge', { timer: 0.2, face: Math.PI, hp: 30 });
+    const chewer = hound(game, CAMP.x - 116, CAMP.y + 22, 'circle', { face: 0 });
+    hound(game, CAMP.x + 128, CAMP.y - 16, 'circle', { face: 2.6, timer: 3 });
+    const wr = makeCreature('wraith', CAMP.x + 232, CAMP.y + 14, game.rng); game.creatures.push(wr);
+    game.camBias = { x: 0, y: -60 };
+    hound(game, CAMP.x + 560, CAMP.y + 120, 'prowl', { face: Math.PI });
+    game.mode = 'play'; game.shotMode = true; game.camSnap = true;
+    game.lastPhase = 'NIGHT';
+    game.spawnTimer = 999;
+    game.mouseWorld = { x: a.x, y: a.y };
+    for (let i = 0; i < 8; i++) api.step(game, 1 / 60);
+    p.aim = Math.atan2(a.y - p.y, a.x - p.x); p.swing = 0.14; p.swingDir = p.aim;
+    a.x = p.x + 40; a.y = p.y - 8; a.state = 'lunge';
+    hitCreature(game, a, 26, p.aim, 'torch'); a.state = 'lunge'; a.intent = 'LUNGING · TORCH-BURNED'; a.flash = 0;
+    burst(game, a.x - 8, a.y - 10, 'spark', 14);
+    popText(game, rack.x, rack.y - 44, '+2 DRY PEAT', '#fff1c8');
+    for (let i = 0; i < 3; i++) api.step(game, 1 / 60);
+    game.hitstop = 0;
+    game.flash = 0;
+    a.x = p.x + 38; a.y = p.y - 8;
+    chewer.x = CAMP.x - 112; chewer.y = CAMP.y + 24; chewer.intent = 'CHEWING THE WALL'; chewer.face = 0; chewer.state = 'windup';
+    api.banner(game, 'The Fire Eats What the Wall Needs', '4 WOOD LEFT · BURN IT FOR 160 s OF LIGHT, OR RAISE ONE MORE PALISADE', '#ffe2a0', 6);
+    game.banner.t = 1.2;
+    game.hint = '';
+  },
+
+  /** Midday on day two: cutting peat at the bog edge, a hare bolting, the craft board open. */
+  day(game, api) {
+    at(game, 2, 0.24);
+    const p = game.player;
+    const bank = game.world.nodes
+      .filter((n) => n.kind === 'peatbank' && !n.dead)
+      .sort((a, b) => Math.hypot(a.x - CAMP.x, a.y - CAMP.y) - Math.hypot(b.x - CAMP.x, b.y - CAMP.y))[0];
+    p.x = bank.x - 22; p.y = bank.y + 8; p.hp = 88; p.hunger = 61; p.warmth = 79; p.stamina = 54;
+    const w = game.weather;
+    w.rain = w.rainTarget = 0; w.fog = w.fogTarget = 0.28; w.wind = 9; w.nextShift = 999;
+    fillPack(game, [['axe', 1], ['wood', 7], ['stone', 3], ['peat', 2], ['reed', 4], ['meat', 1], ['fat', 2], ['berries', 6]], 0);
+    const rack = makeStructure('rack', p.x - 40, p.y + 46); rack.wet = 3; rack.timer = 6; game.structures.push(rack);
+    const hare = makeCreature('hare', p.x + 92, p.y + 40, game.rng); hare.state = 'flee'; hare.face = 0.3; game.creatures.push(hare);
+    const hare2 = makeCreature('hare', p.x - 120, p.y - 60, game.rng); hare2.state = 'graze'; game.creatures.push(hare2);
+    const adder = makeCreature('adder', p.x + 34, p.y - 58, game.rng); game.creatures.push(adder);
+    game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'DAY'; game.spawnTimer = 999;
+    game.mouseWorld = { x: bank.x, y: bank.y };
+    for (let i = 0; i < 6; i++) api.step(game, 1 / 60);
+    p.aim = Math.atan2(bank.y - p.y, bank.x - p.x);
+    gatherFrom(game, bank, game.pack.slots[0]);
+    gatherFrom(game, bank, game.pack.slots[0]);
+    p.swing = 0.12; p.swingDir = p.aim;
+    for (let i = 0; i < 4; i++) api.step(game, 1 / 60);
+    game.ui.craftOpen = true;
+    game.hint = '';
+    game.camBias = { x: 90, y: 6 };
+  },
+
+  /** Dusk on day four: the storm coming in, a palisade ghost being placed to close the ring. */
+  dusk(game, api) {
+    at(game, 4, 0.507);
+    const p = game.player;
+    p.x = CAMP.x + 70; p.y = CAMP.y - 50; p.hp = 92; p.hunger = 70; p.warmth = 66;
+    const w = game.weather;
+    w.rain = w.rainTarget = 0.22; w.fog = w.fogTarget = 0.4; w.wind = 21; w.windA = -0.3; w.nextShift = 999;
+    fillPack(game, [['spear', 1], ['wood', 6], ['torch', 1, { burn: 75 }], ['drypeat', 3], ['stone', 2], ['cooked', 1], ['bandage', 1], ['tallow', 2]], 1);
+    clearAround(game, CAMP.x, CAMP.y, 120);
+    game.structures[0].fuel = 140;
+    const ring = 92;
+    for (const a of [-2.5, -2.05, -1.6, 2.9, 2.45, 2.0]) game.structures.push(makeStructure('palisade', CAMP.x + Math.cos(a) * ring, CAMP.y + Math.sin(a) * ring * 0.8, a + Math.PI / 2));
+    const rack = makeStructure('rack', CAMP.x - 52, CAMP.y + 34); rack.wet = 1; rack.dry = 3; game.structures.push(rack);
+    const lan = makeStructure('lantern', CAMP.x + 20, CAMP.y + 70); lan.fuel = 80; game.structures.push(lan);
+    hound(game, CAMP.x + 290, CAMP.y - 50, 'prowl', { face: Math.PI * 0.95 });
+    hound(game, CAMP.x + 205, CAMP.y - 16, 'prowl', { face: Math.PI * 1.05 });
+    game.camBias = { x: 0, y: -22 };
+    game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'DUSK'; game.spawnTimer = 999;
+    for (let i = 0; i < 6; i++) api.step(game, 1 / 60);
+    game.ui.buildKind = 'palisade';
+    const ga = -1.15;
+    game.mouseWorld = { x: CAMP.x + Math.cos(ga) * ring, y: CAMP.y + Math.sin(ga) * ring * 0.8 };
+    p.aim = Math.atan2(game.mouseWorld.y - p.y, game.mouseWorld.x - p.x);
+    api.banner(game, 'Dusk, Day 4', 'NIGHTFALL IN 0:28 · CLOSE THE RING OR BANK THE FIRE: 6 WOOD WILL NOT DO BOTH', '#ffcf8a', 6);
+    game.banner.t = 1.2;
+    game.hint = 'PLACE PALISADE · R TURNS · RIGHT-CLICK CANCELS';
+  },
+};
+
+export function setupShot(game, name, api) {
+  (SCENES[name] || SCENES.night)(game, api);
+  // shotMode keeps mouseWorld where the scene put it (the build ghost, the aim)
+  game.shotMode = true;
+}

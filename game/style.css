@@ -1,0 +1,64 @@
+/* Tallowmoor: page frame and the two type families the HUD and headlines are set in (OFL fonts, local files). */
+@font-face {
+  font-family: 'Fraunces';
+  src: url('vendor/fonts/fraunces-roman.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('vendor/fonts/fraunces-italic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('vendor/fonts/barlow-cond-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('vendor/fonts/barlow-cond-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('vendor/fonts/barlow-cond-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0f17;
+  color: #efe4cf;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+#moor {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: crosshair;
+  outline: none;
+}
+
+/* Font warm-up: invisible text so every face is fetched before the first frame draws. */
+#fontwarm {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+}
+#fontwarm .f { font-family: 'Fraunces'; font-weight: 800; }
+#fontwarm .fi { font-family: 'Fraunces'; font-style: italic; font-weight: 500; }
+#fontwarm .b5 { font-family: 'Barlow Condensed'; font-weight: 500; }
+#fontwarm .b6 { font-family: 'Barlow Condensed'; font-weight: 600; }
+#fontwarm .b7 { font-family: 'Barlow Condensed'; font-weight: 700; }

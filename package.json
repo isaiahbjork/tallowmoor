@@ -1,0 +1,11 @@
+{
+  "name": "tallowmoor",
+  "private": true,
+  "type": "module",
+  "description": "Tallowmoor: seven nights on the wet moor. A survival game for make.fun's best survival game bounty.",
+  "license": "MIT",
+  "scripts": {
+    "serve": "node serve.ts",
+    "dossier": "mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts"
+  }
+}
