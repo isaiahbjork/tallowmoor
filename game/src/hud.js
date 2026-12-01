@@ -338,7 +338,9 @@ export function drawCallouts(g, game) {
     if (s.kind === 'rack' && (s.wet || s.dry)) tags.push({ ax: s.x, ay: s.y - 32, title: `DRYING ${s.wet} · DRY ${s.dry}`, sub: s.dry ? 'E · TAKE' : '', color: '#d8b890', small: true });
     if (s.kind === 'lantern') tags.push({ ax: s.x + 8, ay: s.y - 40, title: s.fuel > 0 ? `TALLOW ${Math.ceil(s.fuel)} s` : 'LANTERN · DARK', sub: s.fuel > 0 ? '' : 'E · FILL', color: '#ffd27a', small: true });
   }
-  const placed = [];
+  // the keeper is placed first and never drawn: a tag that would land on them stacks up and over instead
+  const keeper = { x: p.x, y: p.y + 2, w: 26, h: 36, ghost: true };
+  const placed = [keeper];
   for (const t of tags) {
     measureTag(g, t);
     t.x = t.ax; t.y = t.below ? t.ay + t.h : t.ay;
@@ -350,6 +352,7 @@ export function drawCallouts(g, game) {
     placed.push(t);
   }
   for (const t of placed) {
+    if (t.ghost) continue;
     if (Math.abs(t.y - (t.below ? t.ay + t.h : t.ay)) > 4) {
       g.strokeStyle = t.color; g.globalAlpha = 0.6; g.lineWidth = 1;
       g.beginPath(); g.moveTo(t.ax, t.ay); g.lineTo(t.x, t.y); g.stroke(); g.globalAlpha = 1;

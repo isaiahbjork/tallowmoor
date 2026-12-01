@@ -245,47 +245,71 @@ function drawHeldItem(g, held, t) {
 
 // ---- creatures ----------------------------------------------------------------------------------
 
+/** Moorhounds are drawn larger than the keeper's reach: the threat should own the frame it enters. */
+const HOUND_SCALE = 1.3;
+
 export function drawHound(g, c, t) {
   const moving = Math.hypot(c.vx, c.vy);
   const gait = Math.sin(c.t * (moving > 150 ? 22 : 13)) * Math.min(1, moving / 60);
   const fade = c.dead ? Math.max(0, 1 - (c.t - c.deadAt) / 0.6) : 1;
   g.save(); g.globalAlpha = fade;
-  shadow(g, c.x, c.y + 1, 15, 5, 0.38);
-  g.translate(c.x, c.y - 9);
+  shadow(g, c.x, c.y + 1, 15 * HOUND_SCALE, 5 * HOUND_SCALE, 0.4);
+  g.translate(c.x, c.y - 10 * HOUND_SCALE);
   const flip = Math.cos(c.face) < 0 ? -1 : 1;
-  g.scale(flip, 1);
+  g.scale(flip * HOUND_SCALE, HOUND_SCALE);
   const lean = c.state === 'windup' ? -0.12 : c.state === 'lunge' ? 0.12 : 0;
   g.rotate(lean + Math.sin(c.face) * 0.25 * flip);
   const body = c.flash > 0 ? '#ffe6c0' : '#3b3a3f';
-  g.strokeStyle = INK; g.lineWidth = 1.3; g.lineCap = 'round';
-  // legs
-  g.strokeStyle = '#26252a'; g.lineWidth = 2.6;
-  g.beginPath();
-  g.moveTo(-8, 2); g.lineTo(-9 + gait * 4, 10);
-  g.moveTo(-5, 2); g.lineTo(-5 - gait * 4, 10);
-  g.moveTo(7, 2); g.lineTo(8 - gait * 4, 10);
-  g.moveTo(10, 1); g.lineTo(11 + gait * 4, 10);
-  g.stroke();
-  // tail
-  g.strokeStyle = body; g.lineWidth = 2.4;
-  g.beginPath(); g.moveTo(-12, -2); g.quadraticCurveTo(-19, -4 + gait * 2, -21, 2); g.stroke();
+  const dark = c.flash > 0 ? '#fff' : '#212026';
+  const open = c.state === 'windup' || c.state === 'lunge';
+  g.strokeStyle = INK; g.lineWidth = 1.3; g.lineCap = 'round'; g.lineJoin = 'round';
+  // legs: long, with a knuckled hock, darkening to peat-black at the paws
+  const leg = (x0, y0, dx) => {
+    g.strokeStyle = '#2c2b31'; g.lineWidth = 2.8;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + dx * 0.6, y0 + 5); g.lineTo(x0 + dx, 10); g.stroke();
+    g.strokeStyle = '#17161a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x0 + dx * 0.85, 8); g.lineTo(x0 + dx + 1.2, 10.2); g.stroke();
+  };
+  leg(-8, 2, -1 + gait * 4); leg(-5, 2, -gait * 4); leg(7, 2, 1 - gait * 4); leg(10, 1, 1 + gait * 4);
+  // tail, ragged at the tip
+  g.strokeStyle = body; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(-12, -2); g.quadraticCurveTo(-19, -5 + gait * 2, -22, 1); g.stroke();
+  g.fillStyle = dark; g.beginPath(); g.moveTo(-20, -1); g.lineTo(-25, 3); g.lineTo(-21, 2); g.lineTo(-23, 5); g.lineTo(-19.5, 2.5); g.closePath(); g.fill();
   // body: lean, ribbed
   g.fillStyle = body; g.strokeStyle = INK; g.lineWidth = 1.3;
   g.beginPath(); g.ellipse(0, -1, 13, 5.6, 0, 0, TAU); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(120,118,128,0.6)'; g.lineWidth = 0.9;
+  g.fillStyle = 'rgba(20,18,24,0.35)'; g.beginPath(); g.ellipse(0, 1.6, 11, 2.6, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(132,128,140,0.6)'; g.lineWidth = 0.9;
   for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 2.5, -5); g.lineTo(i * 2.5 + 1, 2); g.stroke(); }
-  // hackles
-  g.fillStyle = c.flash > 0 ? '#fff' : '#26252a';
-  g.beginPath(); g.moveTo(-6, -5); for (let i = 0; i < 6; i++) g.lineTo(-5 + i * 2.6, -8 - (i % 2) * 2.4); g.lineTo(8, -5); g.closePath(); g.fill();
-  // head and snout
+  // firelight catching the ridge of the back
+  g.strokeStyle = 'rgba(255,176,96,0.55)'; g.lineWidth = 1.1;
+  g.beginPath(); g.ellipse(0, -1, 12.4, 5, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  // hackles, raised higher when it means to strike
+  g.fillStyle = dark;
+  const raise = open ? 1.6 : 1;
+  g.beginPath(); g.moveTo(-7, -5); for (let i = 0; i < 7; i++) g.lineTo(-6 + i * 2.4, (-7.6 - (i % 2) * 2.6) * raise + (raise - 1) * 3); g.lineTo(9, -5); g.closePath(); g.fill();
+  // a shaggy ruff where the neck meets the shoulders
+  g.beginPath(); g.moveTo(8, -8);
+  for (let i = 0; i < 5; i++) { const a = -2.2 + i * 0.55; g.lineTo(11 + Math.cos(a) * 7.5, -5 + Math.sin(a) * 6.5); g.lineTo(11 + Math.cos(a + 0.27) * 4.6, -5 + Math.sin(a + 0.27) * 4); }
+  g.lineTo(12, 1); g.lineTo(8, 0); g.closePath(); g.fill();
+  // head and snout; the jaw drops open on the wind-up and the lunge
   g.fillStyle = body; g.strokeStyle = INK; g.lineWidth = 1.3;
   g.beginPath(); g.ellipse(14, -5, 5.6, 4.6, 0, 0, TAU); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(17, -7); g.lineTo(25, -4.5); g.lineTo(24, -1.5); g.lineTo(17, -1); g.closePath(); g.fill(); g.stroke();
-  if (c.state === 'windup' || c.state === 'lunge') {
-    g.fillStyle = '#e8e0d0'; g.beginPath(); g.moveTo(19, -1.5); g.lineTo(20, 0.8); g.lineTo(21, -1.4); g.lineTo(22.5, 0.6); g.lineTo(23.5, -1.6); g.closePath(); g.fill();
+  if (open) {
+    g.fillStyle = '#6e1a16'; g.beginPath(); g.moveTo(16.5, -2.5); g.lineTo(25.5, -3.6); g.lineTo(24, 3.8); g.lineTo(16, 0.8); g.closePath(); g.fill();
+    g.fillStyle = body; g.beginPath(); g.moveTo(16, 0); g.lineTo(24, 2.6); g.lineTo(23.4, 4.6); g.lineTo(15.6, 2.6); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#efe6d2';
+    g.beginPath(); g.moveTo(18.5, -2.6); g.lineTo(19.3, 0.6); g.lineTo(20.2, -2.7); g.moveTo(22.6, -3); g.lineTo(23.3, 0); g.lineTo(24.1, -3.1); g.fill();
+    g.beginPath(); g.moveTo(18, 1.6); g.lineTo(18.9, -0.6); g.lineTo(19.7, 2); g.moveTo(21.6, 2.4); g.lineTo(22.4, 0.2); g.lineTo(23.1, 2.8); g.fill();
+    g.fillStyle = body; g.strokeStyle = INK;
+    g.beginPath(); g.moveTo(17, -7.4); g.lineTo(25.8, -5.6); g.lineTo(25.4, -2.8); g.lineTo(16.6, -2.2); g.closePath(); g.fill(); g.stroke();
+  } else {
+    g.beginPath(); g.moveTo(17, -7); g.lineTo(25, -4.5); g.lineTo(24, -1.5); g.lineTo(17, -1); g.closePath(); g.fill(); g.stroke();
   }
-  g.fillStyle = '#26252a';
-  g.beginPath(); g.moveTo(11, -8); g.lineTo(12, -15); g.lineTo(15, -9); g.closePath(); g.fill();
+  g.fillStyle = '#141316'; g.beginPath(); g.arc(25, open ? -4.6 : -3.6, 1.1, 0, TAU); g.fill();
+  g.fillStyle = dark;
+  g.beginPath(); g.moveTo(10.5, -8); g.lineTo(11.2, -16); g.lineTo(14.6, -9); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(13, -8.6); g.lineTo(14.8, -15); g.lineTo(16.4, -8.4); g.closePath(); g.fill();
   // ember eyes
   g.fillStyle = '#ffb347'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 8;
   g.beginPath(); g.arc(16, -6.5, 1.5, 0, TAU); g.fill();
@@ -394,7 +418,7 @@ export function drawWraithGlow(g, c, t) {
 export function drawHoundEyes(g, c) {
   if (c.dead) return;
   const flip = Math.cos(c.face) < 0 ? -1 : 1;
-  const ex = c.x + flip * 16, ey = c.y - 9 - 6.5;
+  const ex = c.x + flip * 16 * HOUND_SCALE, ey = c.y - (10 + 6.5) * HOUND_SCALE;
   g.save();
   g.fillStyle = '#ffc46a'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 7;
   g.beginPath(); g.arc(ex, ey, 1.5, 0, Math.PI * 2); g.fill();

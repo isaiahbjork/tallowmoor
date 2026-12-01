@@ -74,7 +74,9 @@ const SCENES = {
     if (hit) { hit.x = p.x + 50; hit.y = p.y + 22; }
     a.intent = 'LUNGING · TORCH-BURNED'; a.state = 'lunge'; a.face = Math.PI; a.vx = 0; a.vy = 0;
     game.flash = 0;
-    a.x = p.x + 38; a.y = p.y - 8;
+    a.x = p.x + 52; a.y = p.y - 6;
+    // keep the torch's embers, drop the blood spray that would read as spots on the hound's coat
+    game.parts = game.parts.filter((q) => !['#7a1e1e', '#a33a2a', '#3a1010'].includes(q.c));
     chewer.x = CAMP.x - 112; chewer.y = CAMP.y + 24; chewer.intent = 'CHEWING THE WALL'; chewer.face = 0; chewer.state = 'windup';
     api.banner(game, 'The Fire Eats What the Wall Needs', '4 WOOD LEFT · BURN IT FOR 160 s OF LIGHT, OR RAISE ONE MORE PALISADE', '#ffe2a0', 6);
     game.banner.t = 1.2;
@@ -94,9 +96,9 @@ const SCENES = {
     const w = game.weather;
     w.rain = w.rainTarget = 0; w.fog = w.fogTarget = 0.28; w.wind = 9; w.nextShift = 999;
     fillPack(game, [['axe', 1], ['wood', 7], ['stone', 3], ['peat', 2], ['reed', 4], ['meat', 1], ['fat', 2], ['berries', 6]], 0);
-    const rack = makeStructure('rack', p.x - 40, p.y + 46); rack.wet = 3; rack.timer = 6; game.structures.push(rack);
+    const rack = makeStructure('rack', p.x - 58, p.y + 48); rack.wet = 3; rack.timer = 6; game.structures.push(rack);
     const hare = makeCreature('hare', p.x + 92, p.y + 40, game.rng); hare.state = 'flee'; hare.face = 0.3; game.creatures.push(hare);
-    const hare2 = makeCreature('hare', p.x - 120, p.y - 60, game.rng); hare2.state = 'graze'; game.creatures.push(hare2);
+    const hare2 = makeCreature('hare', p.x + 138, p.y - 104, game.rng); hare2.state = 'graze'; hare2.face = Math.PI; game.creatures.push(hare2);
     const adder = makeCreature('adder', p.x + 34, p.y - 58, game.rng); game.creatures.push(adder);
     game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'DAY'; game.spawnTimer = 999;
     game.mouseWorld = { x: bank.x, y: bank.y };
