@@ -43,7 +43,7 @@ export const WORLD = { w: 3200, h: 3200, groundScale: 2 };
 export const CAMP = { x: 1600, y: 1600 };
 
 const BANDS = {
-  deep: [34, 44, 50], water: [52, 66, 70], peatWet: [52, 38, 30], peat: [70, 52, 38],
+  deep: [44, 62, 74], water: [78, 104, 112], peatWet: [70, 52, 40], peat: [96, 74, 52],
   grassLo: [118, 116, 66], grassHi: [150, 138, 78], heatherLo: [96, 64, 88], heatherHi: [128, 86, 112],
   rock: [128, 124, 116], track: [168, 150, 112],
 };
@@ -77,6 +77,31 @@ function trackDistance(world, x, y) {
   return best;
 }
 
+function smooth(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Heather where it is damp, ochre moor grass where it is not, blended across the moisture line. */
+function uplandColor(m, r, grain) {
+  const grass = mix(BANDS.grassLo, BANDS.grassHi, grain * 0.8 + r * 0.2);
+  const t = smooth(0.48, 0.6, m);
+  return t > 0 ? mix(grass, mix(BANDS.heatherLo, BANDS.heatherHi, grain), t) : grass;
+}
+
+/** Peat: brown turf, old cuttings with a lit lip, standing water in the wettest, sphagnum in the driest. */
+function peatColor(x, y, e, grain, s) {
+  const wet = Math.min(1, Math.max(0, (0.41 - e) / 0.08));
+  let c = mix(BANDS.peat, BANDS.peatWet, wet);
+  c = mix(c, [58, 42, 32], (grain - 0.5) * 0.6 + 0.2);
+  const cut = ((x * 0.82 + y * 0.57) / 22 + valueNoise(x / 60, y / 60, s + 8) * 1.4) % 1;
+  if (cut < 0.1) c = mix(c, [40, 29, 22], 0.6);
+  else if (cut < 0.16) c = mix(c, [140, 110, 78], 0.3);
+  if (wet > 0.55 && grain > 0.62) c = mix(c, [110, 128, 134], 0.5);
+  if (wet < 0.4) c = mix(c, [116, 108, 58], 0.3 * (1 - wet));
+  return c;
+}
+
 /** Bake the painted ground into an offscreen canvas at half resolution; the renderer scales it up smoothly. */
 export function paintGround(world) {
   const sc = WORLD.groundScale;
@@ -97,27 +122,21 @@ export function paintGround(world) {
         const depth = Math.min(1, (0.33 - e) / 0.08);
         c = mix(BANDS.water, BANDS.deep, depth);
         const glint = valueNoise(x / 40, y / 7, s + 3);
-        if (glint > 0.74) c = mix(c, [120, 140, 146], (glint - 0.74) * 1.6);
+        if (glint > 0.7) c = mix(c, [168, 186, 190], (glint - 0.7) * 1.8);
+        // a pale wet rim where the pool meets the peat, then the peat itself, so the shore has no hard line
+        if (e > 0.312) c = mix(c, [150, 156, 140], smooth(0.312, 0.326, e) * 0.45);
+        if (e > 0.322) c = mix(c, peatColor(x, y, e, grain, s), smooth(0.322, 0.33, e) * 0.7);
       } else if (band === 'peat') {
-        const wet = Math.min(1, Math.max(0, (0.41 - e) / 0.08));
-        c = mix(BANDS.peat, BANDS.peatWet, wet);
-        c = mix(c, [40, 30, 24], (grain - 0.5) * 0.6 + 0.2);
-        // old turf cuttings: dark parallel trenches with a lit lip, and sky-grey water standing in the wettest
-        const cut = ((x * 0.82 + y * 0.57) / 22 + valueNoise(x / 60, y / 60, s + 8) * 1.4) % 1;
-        if (cut < 0.1) c = mix(c, [26, 19, 16], 0.75);
-        else if (cut < 0.16) c = mix(c, [118, 92, 66], 0.35);
-        if (wet > 0.55 && grain > 0.62) c = mix(c, [96, 112, 120], 0.55);
-        // bog-cotton and sphagnum: a green-ochre wash in the drier peat
-        if (wet < 0.4) c = mix(c, [104, 98, 52], 0.22 * (1 - wet));
-      } else if (band === 'rock') {
-        c = mix(BANDS.rock, [96, 94, 90], grain);
-        c = mix(c, BANDS.grassLo, 0.25);
-      } else if (band === 'heather') {
-        const t = Math.min(1, (m - 0.52) * 4);
-        const base = mix(BANDS.heatherLo, BANDS.heatherHi, grain);
-        c = mix(mix(BANDS.grassLo, BANDS.grassHi, grain), base, t);
+        c = peatColor(x, y, e, grain, s);
+        if (e < 0.338) c = mix(c, [118, 132, 128], (1 - smooth(0.33, 0.338, e)) * 0.35);
+        // the bog's edge fades up into the moor over a few metres instead of stopping at a line
+        const up = smooth(0.392, 0.41, e);
+        if (up > 0) c = mix(c, uplandColor(m, r, grain), up * 0.85);
       } else {
-        c = mix(BANDS.grassLo, BANDS.grassHi, grain * 0.8 + r * 0.2);
+        c = band === 'rock' ? mix(mix(BANDS.rock, [96, 94, 90], grain), BANDS.grassLo, 0.25) : uplandColor(m, r, grain);
+        // and the moor darkens and wets as it slopes down to the bog
+        const down = 1 - smooth(0.41, 0.445, e);
+        if (down > 0) c = mix(c, peatColor(x, y, e, grain, s), down * 0.45);
       }
       const shade = (fbm(x / 90, y / 90, s + 31, 2) - 0.5) * 26;
       const i = (py * W + px) * 4;

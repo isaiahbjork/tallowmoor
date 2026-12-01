@@ -53,8 +53,8 @@ const SCENES = {
     game.structures.push(makeStructure('stakes', CAMP.x + 108, CAMP.y + 64));
     const a = hound(game, p.x + 46, p.y - 10, 'lunge', { timer: 0.2, face: Math.PI, hp: 30 });
     const chewer = hound(game, CAMP.x - 116, CAMP.y + 22, 'circle', { face: 0 });
-    hound(game, CAMP.x + 128, CAMP.y - 16, 'circle', { face: 2.6, timer: 3 });
-    const wr = makeCreature('wraith', CAMP.x + 232, CAMP.y + 14, game.rng); game.creatures.push(wr);
+    hound(game, CAMP.x + 112, CAMP.y - 6, 'circle', { face: 2.6, timer: 3 });
+    const wr = makeCreature('wraith', CAMP.x + 150, CAMP.y + 44, game.rng); game.creatures.push(wr);
     game.camBias = { x: 0, y: -60 };
     hound(game, CAMP.x + 560, CAMP.y + 120, 'prowl', { face: Math.PI });
     game.mode = 'play'; game.shotMode = true; game.camSnap = true;
@@ -81,9 +81,11 @@ const SCENES = {
   day(game, api) {
     at(game, 2, 0.24);
     const p = game.player;
+    // the wettest peat bank within reach of camp: the frame should read as bog, pools and cuttings
     const bank = game.world.nodes
-      .filter((n) => n.kind === 'peatbank' && !n.dead)
-      .sort((a, b) => Math.hypot(a.x - CAMP.x, a.y - CAMP.y) - Math.hypot(b.x - CAMP.x, b.y - CAMP.y))[0];
+      .filter((n) => n.kind === 'peatbank' && !n.dead && Math.hypot(n.x - CAMP.x, n.y - CAMP.y) < 1100 && n.y > 300)
+      .map((n) => ({ n, e: game.terrain(n.x, n.y).e }))
+      .sort((a, b) => a.e - b.e)[0].n;
     p.x = bank.x - 22; p.y = bank.y + 8; p.hp = 88; p.hunger = 61; p.warmth = 79; p.stamina = 54;
     const w = game.weather;
     w.rain = w.rainTarget = 0; w.fog = w.fogTarget = 0.28; w.wind = 9; w.nextShift = 999;
@@ -109,7 +111,7 @@ const SCENES = {
   dusk(game, api) {
     at(game, 4, 0.507);
     const p = game.player;
-    p.x = CAMP.x + 70; p.y = CAMP.y - 50; p.hp = 92; p.hunger = 70; p.warmth = 66;
+    p.x = CAMP.x + 74; p.y = CAMP.y + 2; p.hp = 92; p.hunger = 70; p.warmth = 66;
     const w = game.weather;
     w.rain = w.rainTarget = 0.22; w.fog = w.fogTarget = 0.4; w.wind = 21; w.windA = -0.3; w.nextShift = 999;
     fillPack(game, [['spear', 1], ['wood', 6], ['torch', 1, { burn: 75 }], ['drypeat', 3], ['stone', 2], ['cooked', 1], ['bandage', 1], ['tallow', 2]], 1);
@@ -119,9 +121,9 @@ const SCENES = {
     for (const a of [-2.5, -2.05, -1.6, 2.9, 2.45, 2.0]) game.structures.push(makeStructure('palisade', CAMP.x + Math.cos(a) * ring, CAMP.y + Math.sin(a) * ring * 0.8, a + Math.PI / 2));
     const rack = makeStructure('rack', CAMP.x - 52, CAMP.y + 34); rack.wet = 1; rack.dry = 3; game.structures.push(rack);
     const lan = makeStructure('lantern', CAMP.x + 20, CAMP.y + 70); lan.fuel = 80; game.structures.push(lan);
-    hound(game, CAMP.x + 290, CAMP.y - 50, 'prowl', { face: Math.PI * 0.95 });
-    hound(game, CAMP.x + 205, CAMP.y - 16, 'prowl', { face: Math.PI * 1.05 });
-    game.camBias = { x: 0, y: -22 };
+    hound(game, CAMP.x + 250, CAMP.y + 40, 'prowl', { face: Math.PI * 0.95 });
+    hound(game, CAMP.x + 190, CAMP.y - 20, 'prowl', { face: Math.PI * 1.05 });
+    game.camBias = { x: -10, y: -52 };
     game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'DUSK'; game.spawnTimer = 999;
     for (let i = 0; i < 6; i++) api.step(game, 1 / 60);
     game.ui.buildKind = 'palisade';

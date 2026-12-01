@@ -15,6 +15,7 @@ import * as hud from './hud.js';
 import { makeInput } from './input.js';
 import { initSound, sfx, stepSound, toggleMute } from './sound.js';
 import { setupShot } from './shots.js';
+import { currentObjectives, threatAnswers } from './objectives.js';
 
 const canvas = document.getElementById('moor');
 const g = canvas.getContext('2d');
@@ -215,8 +216,8 @@ export function render(game) {
   g.restore();
   g.restore();
   renderHud(game);
-  // arrows for threats still out of sight go over the panels, never under them
-  if (game.mode !== 'title') { g.save(); g.scale(ZOOM, ZOOM); hud.drawEdgeArrows(g, game, wv, cam); g.restore(); }
+  // arrows for threats still out of sight are drawn last and steer clear of the panels
+  if (game.mode !== 'title') { g.save(); g.scale(ZOOM, ZOOM); hud.drawEdgeArrows(g, game, wv, cam, ZOOM); g.restore(); }
 }
 
 function renderWorld(game, cam, view, ox, oy) {
@@ -276,6 +277,8 @@ function renderHud(game) {
   hud.drawVitals(g, game);
   hud.drawDial(g, game, view);
   hud.drawMap(g, game, view);
+  hud.drawObjectives(g, game, currentObjectives(game));
+  if (!game.ui.craftOpen && !game.ui.buildOpen) hud.drawThreatBoard(g, game, view, threatAnswers(game));
   hud.drawHearthCard(g, game, view);
   if (!game.ui.craftOpen && !game.ui.buildOpen) hud.drawCraftCard(g, game, view);
   hud.drawPack(g, game, view);

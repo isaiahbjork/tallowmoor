@@ -245,6 +245,55 @@ export function key(g, s, x, y) {
   text(g, s, x + 6, y + 9.5, F(700, 9.5), '#2a1d16', 'center');
 }
 
+function tick(g, x, y, done) {
+  g.strokeStyle = done ? '#a9d38a' : 'rgba(243,232,210,0.45)'; g.lineWidth = 1.2;
+  g.beginPath(); g.roundRect(x, y, 9, 9, 2); g.stroke();
+  if (done) { g.strokeStyle = '#a9d38a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + 2, y + 4.6); g.lineTo(x + 4, y + 6.8); g.lineTo(x + 7.5, y + 2); g.stroke(); }
+}
+
+/** Left: today's or tonight's checklist, each line with its live progress. */
+export function drawObjectives(g, game, list) {
+  const x = 10, y = 120, w = 196, h = 27 + list.items.length * 14;
+  panel(g, x, y, w, h, 0.8);
+  text(g, list.title, x + 10, y + 16, SERIF(700, 11.5, true), CREAM);
+  const done = list.items.filter((i) => i.done).length;
+  text(g, `${done}/${list.items.length} DONE`, x + w - 10, y + 15, F(700, 9), done === list.items.length ? '#a9d38a' : GOLD, 'right');
+  list.items.forEach((it, i) => {
+    const ry = y + 23 + i * 14;
+    tick(g, x + 10, ry, it.done);
+    text(g, it.text, x + 24, ry + 8.5, F(700, 9.5), it.done ? 'rgba(243,232,210,0.6)' : CREAM);
+    text(g, it.note, x + w - 10, ry + 8.5, F(600, 9), it.done ? '#a9d38a' : GOLD, 'right');
+  });
+}
+
+/** Right: every threat abroad, what it does, and the answers to it the keeper has ready. */
+export function drawThreatBoard(g, game, view, rows) {
+  if (!rows.length) return;
+  const w = 186, x = view.w - w - 10, y = 150, rowH = 33, h = 22 + rows.length * rowH;
+  panel(g, x, y, w, h, 0.8);
+  text(g, 'THREATS', x + 10, y + 15, F(700, 9.5), '#ff8a70');
+  text(g, 'WHAT STOPS THEM', x + w - 10, y + 15, F(700, 9.5), GOLD, 'right');
+  rows.forEach((r, i) => {
+    const ry = y + 21 + i * rowH;
+    if (i) { g.fillStyle = 'rgba(233,180,92,0.18)'; g.fillRect(x + 10, ry - 2, w - 20, 1); }
+    const col = THREAT_COLORS[r.kind];
+    g.fillStyle = col; g.beginPath(); g.arc(x + 14, ry + 6, 2.6, 0, Math.PI * 2); g.fill();
+    text(g, r.n ? `${r.name} ×${r.n}` : r.name, x + 21, ry + 9.5, F(700, 10), col);
+    text(g, r.answer, x + w - 10, ry + 9.5, SERIF(500, 8.5, true), DIM, 'right');
+    let cx = x + 21;
+    for (const [label, ok] of r.kit) {
+      g.font = F(700, 8);
+      const cw = g.measureText(label).width + 15;
+      g.fillStyle = ok ? 'rgba(169,211,138,0.16)' : 'rgba(0,0,0,0.3)';
+      g.beginPath(); g.roundRect(cx, ry + 14, cw, 12, 6); g.fill();
+      g.strokeStyle = ok ? 'rgba(169,211,138,0.7)' : 'rgba(243,232,210,0.25)'; g.lineWidth = 1;
+      g.beginPath(); g.roundRect(cx + 0.5, ry + 14.5, cw - 1, 11, 5.5); g.stroke();
+      text(g, `${ok ? '✓' : '·'} ${label}`, cx + cw / 2, ry + 22.8, F(700, 8), ok ? '#a9d38a' : 'rgba(243,232,210,0.55)', 'center');
+      cx += cw + 3;
+    }
+  });
+}
+
 /** Bottom right: the recipes, with what you can make right now. */
 export function drawCraftCard(g, game, view) {
   const w = 196, ht = 92, x = view.w - w - 10, y = view.h - ht - 15;
@@ -332,8 +381,23 @@ function tag(g, x, y, title, sub, color, small = false) {
   if (sub) text(g, sub, x + 1, y - 4, F(600, 8.5), CREAM, 'center');
 }
 
-/** Threats out of sight get an arrow on the screen's edge, so danger is seen before it arrives. */
-export function drawEdgeArrows(g, game, view, cam) {
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** The screen rects the HUD panels hold, [x0, y0, x1, y1] in HUD units, so world markers can keep out of them. */
+function hudPanels(game, W, H) {
+  const boards = game.ui.craftOpen || game.ui.buildOpen;
+  return [
+    [10, 10, 224, 112], [10, 120, 206, 204], [W / 2 - 118, 10, W / 2 + 118, 60],
+    [W - 126, 10, W - 10, 142], boards ? [W - 310, 150, W - 10, 392] : [W - 198, 150, W - 10, 240],
+    [10, H - 108, 206, H - 12], [W - 208, H - 108, W - 10, H - 12], [W / 2 - 172, H - 98, W / 2 + 172, H - 12],
+  ];
+}
+
+/** Threats out of sight get an arrow on the screen's edge, so danger is seen before it arrives.
+ *  `view` is the world view (HUD view / zoom); the arrow slides inward until it clears every panel. */
+export function drawEdgeArrows(g, game, view, cam, zoom = 1) {
+  const panels = hudPanels(game, view.w * zoom, view.h * zoom);
+  const blocked = (x, y) => panels.some(([x0, y0, x1, y1]) => x * zoom > x0 - 36 && x * zoom < x1 + 36 && y * zoom > y0 - 18 && y * zoom < y1 + 18);
   const p = game.player;
   for (const c of game.creatures) {
     if (c.dead || c.kind === 'hare' || c.kind === 'adder') continue;
@@ -341,10 +405,29 @@ export function drawEdgeArrows(g, game, view, cam) {
     if (sx > 0 && sy > 20 && sx < view.w && sy < view.h) continue;
     const d = Math.hypot(c.x - p.x, c.y - p.y);
     if (d > 900) continue;
-    const a = Math.atan2(c.y - cam.y, c.x - cam.x);
+    const a0 = Math.atan2(c.y - cam.y, c.x - cam.x);
     const mx = view.w / 2 - 40, my = view.h / 2 - 70;
-    const k = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6));
-    const ex = view.w / 2 + Math.cos(a) * k, ey = view.h / 2 + Math.sin(a) * k;
+    const sideHit = mx / Math.abs(Math.cos(a0) || 1e-6) < my / Math.abs(Math.sin(a0) || 1e-6);
+    let k = Math.min(mx / Math.abs(Math.cos(a0) || 1e-6), my / Math.abs(Math.sin(a0) || 1e-6));
+    let ex = view.w / 2 + Math.cos(a0) * k, ey = view.h / 2 + Math.sin(a0) * k;
+    // first slide along the screen edge to the nearest gap between panels; only if the whole edge
+    // is taken does the arrow come inward along its bearing
+    if (blocked(ex, ey)) {
+      let found = false;
+      for (let off = 3; off <= 130 && !found; off += 3) {
+        for (const s of [1, -1]) {
+          const tx = sideHit ? ex : clamp(ex + s * off, view.w / 2 - mx, view.w / 2 + mx);
+          const ty = sideHit ? clamp(ey + s * off, view.h / 2 - my, view.h / 2 + my) : ey;
+          if (!blocked(tx, ty)) { ex = tx; ey = ty; found = true; break; }
+        }
+      }
+      if (!found) {
+        while (k > 50 && blocked(view.w / 2 + Math.cos(a0) * k, view.h / 2 + Math.sin(a0) * k)) k -= 3;
+        ex = view.w / 2 + Math.cos(a0) * k; ey = view.h / 2 + Math.sin(a0) * k;
+      }
+    }
+    // the arrow points from where it sits to the creature, so a slid arrow still aims true
+    const a = Math.atan2(sy - ey, sx - ex);
     const col = c.kind === 'wraith' ? '#bcd6ff' : '#ff7a5e';
     g.save(); g.translate(ex, ey); g.rotate(a);
     g.fillStyle = col; g.strokeStyle = 'rgba(14,10,8,0.9)'; g.lineWidth = 2;
@@ -362,11 +445,14 @@ export function drawBanner(g, game, view) {
   const a = k < 0.12 ? k / 0.12 : k > 0.8 ? (1 - k) / 0.2 : 1;
   g.save(); g.globalAlpha = Math.max(0, a);
   const y = 146;
-  g.font = SERIF(800, 25);
+  // the title is set as large as the centre column between the side panels allows
+  let size = 25;
+  g.font = SERIF(800, size);
+  while (g.measureText(b.title).width > view.w - 440 && size > 16) { size -= 0.5; g.font = SERIF(800, size); }
   const tw = g.measureText(b.title).width;
-  g.font = F(700, 11);
+  g.font = F(700, 10.5);
   const sw = g.measureText(b.sub || '').width;
-  const w = Math.min(view.w - 470, Math.max(tw, sw)) + 64;
+  const w = Math.max(tw, sw) + 44;
   const grd = g.createLinearGradient(view.w / 2 - w / 2, 0, view.w / 2 + w / 2, 0);
   grd.addColorStop(0, 'rgba(24,17,14,0)'); grd.addColorStop(0.16, 'rgba(24,17,14,0.86)'); grd.addColorStop(0.84, 'rgba(24,17,14,0.86)'); grd.addColorStop(1, 'rgba(24,17,14,0)');
   g.fillStyle = grd; g.fillRect(view.w / 2 - w / 2, y - 26, w, b.sub ? 46 : 34);
@@ -375,8 +461,8 @@ export function drawBanner(g, game, view) {
   g.fillStyle = rule; g.fillRect(view.w / 2 - w / 2, y - 26, w, 1); g.fillRect(view.w / 2 - w / 2, y + (b.sub ? 19 : 7), w, 1);
   // a small diamond at the centre of each rule
   for (const ry of [y - 26, y + (b.sub ? 19 : 7)]) { g.save(); g.translate(view.w / 2, ry + 0.5); g.rotate(Math.PI / 4); g.fillStyle = GOLD; g.fillRect(-2.2, -2.2, 4.4, 4.4); g.restore(); }
-  outlined(g, b.title, view.w / 2, y, SERIF(800, 25), b.color || CREAM, 'center', 4);
-  if (b.sub) outlined(g, b.sub, view.w / 2, y + 13.5, F(700, 11), GOLD, 'center', 3);
+  outlined(g, b.title, view.w / 2, y, SERIF(800, size), b.color || CREAM, 'center', 4);
+  if (b.sub) outlined(g, b.sub, view.w / 2, y + 13.5, F(700, 10.5), GOLD, 'center', 3);
   g.restore();
 }
 

@@ -13,6 +13,7 @@ You are the keeper of a hearth on a moor of heather, peat bog and standing stone
 - **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat and fat go into an eight-slot pack. Recipes are a stone axe, an ash spear, a torch (carried light the hounds fear), roast hare, rendered tallow and bandages. Every recipe spends one thing to save another: tallow lights a lantern *or* binds a wound.
 - **Build:** palisades (they auto-face the hearth to close a ring), stake traps, tallow lanterns, a peat rack that dries wet peat into fuel that burns three times as long as wood, and a second hearth.
 - **Threats you can tell apart:** moorhounds (circle, wind up, lunge, flee from a torch, chew walls), peat wraiths (cold-masked, only fire really hurts them) and bog adders that coil in the heather by day.
+- **Know what the moor wants:** a checklist that changes with the hour (bank fuel, raise the ring, dry peat and eat by day; keep the fire past dawn, hold the walls and stay warm by night) with live progress, plus a threat board that names each creature abroad, what stops it, and whether you're carrying the answer.
 - **Feel:** damage numbers, hit-stop, screen shake, chips and sparks, a camera that leans toward the nearest threat, and edge arrows with the distance for every threat still out of sight. All sound is synthesised in WebAudio (wind, rain, fire crackle, a slow moor theme).
 
 Everything is drawn in code on one canvas. There are no image files. The HUD is set in Fraunces and Barlow Condensed (OFL), which ship in `game/vendor/fonts/`.
@@ -29,7 +30,7 @@ node serve.ts   # then open http://localhost:8080
 
 ## Source
 
-`game/src/`: `main.js` (loop and render passes), `moor.js` (terrain and nodes), `sky.js` (clock and weather), `survivor.js` (the keeper), `creatures.js` (hares, hounds, wraiths, adders), `crafting.js` (items, pack, recipes), `building.js` (structures and fuel), `combat.js` (hits and effects), `lighting.js` (darkness and light), `art.js` (every sprite), `hud.js` (the interface), `sound.js` (synthesised audio), `input.js` and `shots.js`.
+`game/src/`: `main.js` (loop and render passes), `moor.js` (terrain and nodes), `sky.js` (clock and weather), `survivor.js` (the keeper), `creatures.js` (hares, hounds, wraiths, adders), `crafting.js` (items, pack, recipes), `building.js` (structures and fuel), `combat.js` (hits and effects), `lighting.js` (darkness and light), `art.js` (every sprite), `hud.js` (the interface), `objectives.js` (the day and night checklists and the threat board), `sound.js` (synthesised audio), `input.js` and `shots.js`.
 
 ---
 
