@@ -14,14 +14,14 @@ You are the keeper of a hearth on a moor of heather, peat bog and standing stone
 - **The long cold, a second clock:** each night is colder than the last, from 5°C on the first to −9°C on the seventh.
   - From night four, rime frosts the heather and the cold bites faster away from a fire.
   - From night five, the Black Pools freeze. You cross them at full pace, but so do the hounds, and the pools no longer guard your flank. A frozen pool gives water only to the axe.
-- **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat, fat and hide go into an eight-slot pack. There are nine recipes:
-  - a stone axe and an ash spear;
-  - a torch (carried light the hounds fear);
-  - roast hare, boiled water and bilberry tea (thirst and warmth at once);
-  - rendered tallow and bandages;
-  - a hide cloak that keeps out 40% of the night's chill.
+- **Gather → craft → answer the danger:** birch, stone, wet peat, reed, bilberries, hare meat, fat and hide go into an eight-slot pack. There are twenty recipes, three pages of the craft board (Q turns the page):
+  - tools and arms: a stone axe, an ash spear, a fire-hardened spear (34 damage, longer reach) and a tor maul (38 damage, short reach);
+  - light: a torch (carried light the hounds fear) and rendered tallow;
+  - food and drink: roast hare, hare stew, bilberry cake, boiled water, bilberry tea, bilberry crush (water with no fire, but sour) and hide broth (eat the hide instead of wearing it);
+  - healing and warmth: bandages, bog salve, a hide wrap, a hearth stone that carries the fire's warmth into the dark, and a hide cloak that keeps out 40% of the night's chill;
+  - fuel: a peat brick (burns without the rack) and a tallow bundle (150 s of fire for a lantern's worth of tallow).
 
-  Every recipe spends one thing to save another: tallow lights a lantern *or* binds a wound.
+  Every recipe spends one thing to save another: tallow lights a lantern, binds a wound, hardens a spear *or* feeds the fire.
 - **Build, eight works:**
   - palisades (they auto-face the hearth to close a ring), stake traps and tallow lanterns;
   - a peat rack that dries wet peat into fuel that burns three times as long as wood;
@@ -42,7 +42,7 @@ You are the keeper of a hearth on a moor of heather, peat bog and standing stone
   - Under half health he howls again and chains two charges.
 - **The keeper's almanac (J):** one page with every creature drawn beside its habits and what answers it, every recipe and building with its cost, what each of the seven nights sends, and the fuel each thing gives the fire. The moor waits while it is open.
 - **The keeper's chart (M):** the whole moor from above, fogged where you have not walked. Its five grounds (the Black Pools, the Turf Cuttings, Ling Heath, the Bent Moor, Grey Tor) are each named where they lie deepest, with what each gives and costs. It also shows the sheep track, the Broken Ring, every creature abroad and how much of the moor you have walked.
-- **An ending:** the seventh dawn closes the run with its ledger: nights kept, hounds down, wraiths unmade, whether Old Blackmuzzle fell, and what you gathered, crafted and raised.
+- **An ending:** the seventh dawn closes the run with its ledger: nights kept, hounds down, wraiths unmade, whether Old Blackmuzzle fell, and what you gathered, crafted and raised. Sixteen keeper's marks (First Fire, Ringwright, Packbreaker, Unmaker, Alpha Felled, Seven Dawns and more) are each read off what the run actually did.
 - **Know what the moor wants:** a checklist that changes with the hour (bank fuel, raise the ring, dry peat and eat by day; keep the fire past dawn, hold the walls and stay warm by night) with live progress, plus a threat board that names each creature abroad, what stops it, and whether you're carrying the answer.
 - **Feel:** damage numbers, hit-stop, screen shake, chips and sparks, a camera that leans toward the nearest threat, and edge arrows with the distance for every threat still out of sight. All sound is synthesised in WebAudio (wind, rain, fire crackle, a slow moor theme).
 
@@ -54,9 +54,9 @@ Everything is drawn in code on one canvas. There are no image files. The HUD is 
 node serve.ts   # then open http://localhost:8080
 ```
 
-**WASD** move · **mouse** aim · **click** gather / strike / eat · **Space** roll · **Shift** run · **F** feed the fire · **E** use the rack or lantern · **C** craft · **B** build (**R** turns, right-click cancels) · **J** almanac · **M** chart · **1–8** pack · **P** pause · **N** mute.
+**WASD** move · **mouse** aim · **click** gather / strike / eat · **Space** roll · **Shift** run · **F** feed the fire · **E** use the rack or lantern · **C** craft (**Q** next page) · **B** build (**R** turns, right-click cancels) · **J** almanac · **M** chart · **1–8** pack · **P** pause · **N** mute.
 
-`?clock=3.62` starts on day 3 at night, and `?shot=night|day|dusk|chart|almanac|boss|won` stages the screenshot scenes.
+`?clock=3.62` starts on day 3 at night, and `?shot=night|day|dusk|frost|chart|almanac|boss|won` stages the screenshot scenes.
 
 ## Source
 

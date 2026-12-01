@@ -23,6 +23,17 @@ export const ITEMS = {
   hide: { name: 'Hide', short: 'HIDE', stack: 10, note: 'From hares and hounds · cloaks' },
   cloak: { name: 'Hide cloak', short: 'CLOAK', stack: 1, tool: true, note: 'In the pack: night and rain chill −40%' },
   tea: { name: 'Bilberry tea', short: 'TEA', stack: 5, drink: 30, warm: 25, note: 'Drink: thirst +30, warmth +25' },
+  stew: { name: 'Hare stew', short: 'STEW', stack: 5, food: 46, drink: 10, warm: 15, note: 'Eat: hunger +46, warmth +15' },
+  cake: { name: 'Bilberry cake', short: 'CAKE', stack: 6, food: 30, note: 'Eat: hunger +30' },
+  salve: { name: 'Bog salve', short: 'SALVE', stack: 5, heal: 14, note: 'Use: health +14' },
+  hotstone: { name: 'Hearth stone', short: 'HOT STONE', stack: 3, warm: 35, note: 'Hold it close: warmth +35' },
+  broth: { name: 'Hide broth', short: 'BROTH', stack: 5, food: 20, drink: 16, warm: 10, note: 'Hunger +20, thirst +16' },
+  crush: { name: 'Bilberry crush', short: 'CRUSH', stack: 5, drink: 30, food: 6, harm: 2, note: 'Thirst +30, a little sour' },
+  brick: { name: 'Peat brick', short: 'BRICK', stack: 10, note: 'Burns 70 s · no rack needed' },
+  bundle: { name: 'Tallow bundle', short: 'BUNDLE', stack: 5, note: 'Burns 150 s · costs a lantern' },
+  hspear: { name: 'Hardened spear', short: 'HARD SPEAR', stack: 1, tool: true, dmg: 34, reach: 1.5, note: 'Fire-hard, 34 dmg' },
+  maul: { name: 'Tor maul', short: 'MAUL', stack: 1, tool: true, dmg: 38, reach: 0.95, note: 'Short and heavy, 38 dmg' },
+  wrap: { name: 'Hide wrap', short: 'WRAP', stack: 3, heal: 10, warm: 20, note: 'Use: health +10, warmth +20' },
 };
 
 export const RECIPES = [
@@ -35,7 +46,20 @@ export const RECIPES = [
   { id: 'bandage', out: 'bandage', n: 1, cost: { reed: 2, tallow: 1 }, why: 'health +32' },
   { id: 'cloak', out: 'cloak', n: 1, cost: { hide: 3, reed: 1 }, hearth: true, why: 'cold bites 40% less' },
   { id: 'tea', out: 'tea', n: 1, cost: { berries: 2, water: 1 }, hearth: true, why: '+25 warmth too' },
+  { id: 'stew', out: 'stew', n: 1, cost: { meat: 1, water: 1 }, hearth: true, why: '+46 food, +15 warm' },
+  { id: 'cake', out: 'cake', n: 2, cost: { berries: 3, fat: 1 }, hearth: true, why: 'two, from fat' },
+  { id: 'salve', out: 'salve', n: 1, cost: { reed: 1, berries: 2 }, why: '+14 health' },
+  { id: 'hotstone', out: 'hotstone', n: 1, cost: { stone: 1 }, hearth: true, why: '+35 warmth, carried' },
+  { id: 'broth', out: 'broth', n: 1, cost: { hide: 1, water: 1 }, hearth: true, why: 'eat the hide' },
+  { id: 'crush', out: 'crush', n: 1, cost: { berries: 2, bogwater: 1 }, why: 'drink, no fire' },
+  { id: 'brick', out: 'brick', n: 1, cost: { peat: 2, reed: 1 }, why: '70 s, no rack' },
+  { id: 'bundle', out: 'bundle', n: 1, cost: { wood: 2, tallow: 1 }, why: '150 s of fire' },
+  { id: 'hspear', out: 'hspear', n: 1, cost: { spear: 1, tallow: 1 }, hearth: true, why: '34 dmg, reach 1.5' },
+  { id: 'maul', out: 'maul', n: 1, cost: { stone: 3, wood: 2 }, why: '38 dmg, short' },
+  { id: 'wrap', out: 'wrap', n: 1, cost: { hide: 1, reed: 1 }, why: '+10 health, +20 warm' },
 ];
+
+export const CRAFT_PAGE = 9;
 
 export const PACK_SLOTS = 8;
 

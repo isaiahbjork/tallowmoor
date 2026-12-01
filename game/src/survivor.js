@@ -145,7 +145,7 @@ function useHeld(game) {
 }
 
 /** A blow at the bog's edge fills a horn cup: water to drink raw (and sicken) or boil at the hearth. */
-function scoopWater(game, held) {
+export function scoopWater(game, held) {
   const p = game.player;
   const wx = p.x + Math.cos(p.aim) * 30, wy = p.y + Math.sin(p.aim) * 30;
   if (game.terrain(wx, wy).band !== 'water' && game.terrain(p.x, p.y).band !== 'water') return false;

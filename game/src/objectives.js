@@ -50,7 +50,7 @@ export function currentObjectives(game) {
 export function threatAnswers(game) {
   const abroad = (k) => game.creatures.filter((c) => c.kind === k && !c.dead).length;
   const torch = countOf(game.pack, 'torch') > 0;
-  const spear = countOf(game.pack, 'spear') > 0;
+  const spear = countOf(game.pack, 'spear') + countOf(game.pack, 'hspear') > 0;
   const walls = game.structures.filter((s) => s.kind === 'palisade').length;
   const stakes = game.structures.filter((s) => s.kind === 'stakes').length;
   const hearth = game.structures.find((s) => s.kind === 'hearth');

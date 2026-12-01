@@ -818,6 +818,115 @@ export function drawIcon(g, id, x, y, s) {
     case 'thorns': case 'snare': case 'barrel': case 'brazier':
       drawStructureIcon(g, id);
       break;
+    case 'stew':
+      // hare stew: a dark clay bowl of brown stew, a lump of meat, a wisp of steam
+      g.fillStyle = '#3a2820'; g.fillRect(-3, 6, 6, 2.2); g.strokeRect(-3, 6, 6, 2.2);
+      g.fillStyle = '#4a3428'; g.beginPath(); g.moveTo(-8, -1); g.quadraticCurveTo(-7.5, 7, 0, 7); g.quadraticCurveTo(7.5, 7, 8, -1); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, -1, 8, 2.4, 0, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#7a4a2a'; g.beginPath(); g.ellipse(0, -0.8, 6.6, 1.7, 0, 0, TAU); g.fill();
+      g.fillStyle = '#8a4a26'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(-1.6, -1.2, 2.3, 1.3, -0.2, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#c47a3a'; g.fillRect(-2.6, -1.9, 1.2, 0.6);
+      g.fillStyle = '#c4a678'; g.fillRect(2, -1.4, 1.6, 1);
+      g.fillStyle = '#7a5a44'; g.fillRect(-5.6, 1.4, 2.4, 1.2);
+      g.strokeStyle = 'rgba(243,232,210,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0.5, -3); g.quadraticCurveTo(-1.5, -5.5, 1, -7); g.quadraticCurveTo(3.5, -8.5, 1.5, -10.5); g.stroke();
+      break;
+    case 'cake':
+      // bilberry cake: a flat round golden-brown cake studded with berries
+      g.fillStyle = '#8a5a2e'; g.beginPath(); g.moveTo(-8, -1); g.lineTo(-8, 2); g.ellipse(0, 2, 8, 4, 0, Math.PI, 0, true); g.lineTo(8, -1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c8904a'; g.beginPath(); g.ellipse(0, -1, 8, 4, 0, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#e8b878'; g.beginPath(); g.ellipse(-3, -2.6, 2.6, 0.9, -0.2, 0, TAU); g.fill();
+      g.fillStyle = '#3a3c7a';
+      for (const [dx, dy] of [[-4.4, 0], [-0.5, -2.4], [3.2, -1.8], [1, 1], [4.8, 0.8]]) { g.beginPath(); g.arc(dx, dy, 1.2, 0, TAU); g.fill(); }
+      g.fillStyle = '#a7b0ea'; g.fillRect(-0.9, -2.9, 0.6, 0.6); g.fillRect(2.8, -2.3, 0.6, 0.6);
+      break;
+    case 'salve':
+      // bog salve: a tiny clay pot, mounded pale green-yellow on top
+      g.fillStyle = '#9a5a3a'; g.beginPath(); g.moveTo(-4.5, -2); g.quadraticCurveTo(-7, 2.5, -4, 6.5); g.lineTo(4, 6.5); g.quadraticCurveTo(7, 2.5, 4.5, -2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c8d07a'; g.beginPath(); g.moveTo(-4.4, -3); g.quadraticCurveTo(0, -8.4, 4.4, -3); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7a4430'; g.beginPath(); g.roundRect(-5.4, -3.6, 10.8, 2.6, 1.2); g.fill(); g.stroke();
+      g.fillStyle = '#eef0b4'; g.fillRect(-2.2, -5.2, 1.6, 0.8);
+      g.fillStyle = '#c47a54'; g.fillRect(-3.4, 0, 1.1, 3.4);
+      break;
+    case 'hotstone': {
+      // hearth stone: grey, glowing orange-red along its cracks
+      g.fillStyle = 'rgba(255,120,40,0.22)'; g.beginPath(); g.ellipse(0, 0, 10, 8.5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#8a857c'; g.beginPath(); g.moveTo(-8, 3); g.quadraticCurveTo(-8, -4, -2, -6); g.quadraticCurveTo(6, -7, 8, -1); g.quadraticCurveTo(8, 6, 1, 6); g.quadraticCurveTo(-6, 7, -8, 3); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#b4afa2'; g.beginPath(); g.ellipse(-3, -3.4, 3, 1.3, -0.3, 0, TAU); g.fill();
+      const crack = () => { g.beginPath(); g.moveTo(-5, 4); g.lineTo(-1, 0.5); g.lineTo(-2, -2.6); g.moveTo(-1, 0.5); g.lineTo(3, 1.2); g.lineTo(6, -2); g.moveTo(3, 1.2); g.lineTo(4, 4.4); g.stroke(); };
+      g.lineCap = 'round';
+      g.strokeStyle = '#d8452a'; g.lineWidth = 1.8; crack();
+      g.strokeStyle = '#ffc060'; g.lineWidth = 0.6; crack();
+      break;
+    }
+    case 'broth': case 'crush':
+      // the horn cup: hide broth tan and steaming, bilberry crush purple-blue with a floating berry
+      g.fillStyle = '#d9c9a0'; g.beginPath(); g.moveTo(-6, -5); g.lineTo(6, -5); g.lineTo(4, 7); g.quadraticCurveTo(0, 9, -4, 7); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = id === 'broth' ? '#b08a5a' : '#4a3a86'; g.beginPath(); g.ellipse(0, -4.6, 5.4, 1.8, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(120,90,50,0.5)'; g.fillRect(-5, 1, 10, 1.4);
+      g.fillStyle = id === 'broth' ? '#d8b88a' : '#8a80d0'; g.fillRect(-3.6, -5.2, 2, 0.8);
+      if (id === 'broth') {
+        g.fillStyle = '#efe2c0'; g.fillRect(1, -4.8, 1, 0.8); g.fillRect(2.8, -4.2, 0.8, 0.6);
+        g.strokeStyle = 'rgba(243,232,210,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -7); g.quadraticCurveTo(-3, -9.5, 0, -11); g.quadraticCurveTo(2.5, -12.5, 0.5, -14); g.stroke();
+      } else {
+        g.fillStyle = '#3a3c7a'; g.lineWidth = 0.8; g.beginPath(); g.arc(2.2, -4.8, 1.4, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = '#a7b0ea'; g.fillRect(1.6, -5.5, 0.6, 0.6);
+        g.fillStyle = '#4a3a86'; g.fillRect(4.6, -4, 1, 2.4);
+      }
+      break;
+    case 'brick':
+      // peat brick: a neat dark block bound with a pale reed band
+      g.fillStyle = '#3e2c20'; g.beginPath(); g.rect(-8, -2, 13, 8); g.fill(); g.stroke();
+      g.fillStyle = '#5a4030'; g.beginPath(); g.moveTo(-8, -2); g.lineTo(-5, -6); g.lineTo(8, -6); g.lineTo(5, -2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#2e2018'; g.beginPath(); g.moveTo(5, -2); g.lineTo(8, -6); g.lineTo(8, 2); g.lineTo(5, 6); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7a5a40'; g.fillRect(-5.6, -4.4, 2.4, 1);
+      g.fillStyle = '#5a7a80'; g.fillRect(-6.4, 1.4, 2.2, 1); g.fillRect(1.6, 3.4, 1.8, 1);
+      g.fillStyle = '#d8c88a'; g.lineWidth = 0.8;
+      g.beginPath(); g.rect(-2.6, -2, 2.4, 8); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-2.6, -2); g.lineTo(0.4, -6); g.lineTo(2.8, -6); g.lineTo(-0.2, -2); g.closePath(); g.fill(); g.stroke();
+      break;
+    case 'bundle':
+      // tallow bundle: three birch sticks tied with reed, a smear of tallow on top
+      g.save(); g.rotate(-0.3);
+      for (const [dy, c] of [[3.6, '#ddd3bc'], [0.6, '#e9e1cf'], [-2.4, '#e4dbc6']]) {
+        g.fillStyle = c; g.beginPath(); g.roundRect(-8, dy - 1.7, 15, 3.4, 1.6); g.fill(); g.stroke();
+        g.fillStyle = '#2a201b'; g.fillRect(-5.6 + dy * 0.4, dy - 1, 1.8, 0.9); g.fillRect(2.4 - dy * 0.3, dy, 2, 0.9);
+        g.fillStyle = '#c4a678'; g.beginPath(); g.ellipse(7, dy, 1.1, 1.7, 0, 0, TAU); g.fill(); g.stroke();
+      }
+      g.fillStyle = '#c4b464'; g.fillRect(-2.2, -4.6, 2.4, 10.4); g.strokeRect(-2.2, -4.6, 2.4, 10.4);
+      g.fillStyle = '#f3e6bc'; g.beginPath(); g.moveTo(0.8, -3.8); g.quadraticCurveTo(1.6, -6.6, 4.4, -5.8); g.quadraticCurveTo(6.8, -5.6, 6.2, -3.8); g.quadraticCurveTo(4.6, -2.6, 3.4, -3.4); g.quadraticCurveTo(2.2, -2.4, 0.8, -3.8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fff8e4'; g.fillRect(2.2, -5.2, 1.6, 0.8);
+      g.restore();
+      break;
+    case 'hspear':
+      // hardened ash spear: the spear, its point fire-blackened, a cream binding at the throat
+      g.save(); g.rotate(-0.78); g.fillStyle = '#b08a5a'; g.fillRect(-1, -6, 2, 16); g.strokeRect(-1, -6, 2, 16);
+      g.fillStyle = '#2e2420'; g.beginPath(); g.moveTo(-2.6, -6); g.lineTo(0, -12.5); g.lineTo(2.6, -6); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#5a4434'; g.beginPath(); g.moveTo(-1.2, -7); g.lineTo(0, -10.5); g.lineTo(0.3, -7); g.closePath(); g.fill();
+      g.fillStyle = '#c4602a'; g.fillRect(0.8, -7.8, 0.9, 0.9);
+      g.fillStyle = '#efe2c0'; g.fillRect(-1.6, -5.6, 3.2, 2.8); g.strokeRect(-1.6, -5.6, 3.2, 2.8);
+      g.strokeStyle = 'rgba(28,20,17,0.5)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-1.6, -4.2); g.lineTo(1.6, -4.2); g.stroke();
+      g.restore();
+      break;
+    case 'maul':
+      // tor maul: a heavy stone head lashed to a short wooden haft
+      g.save(); g.rotate(0.7);
+      g.fillStyle = '#7a5638'; g.fillRect(-1.4, -3, 2.8, 13); g.strokeRect(-1.4, -3, 2.8, 13);
+      g.fillStyle = '#9b968c'; g.beginPath(); g.moveTo(-6, -8); g.lineTo(4.5, -8.6); g.lineTo(6.6, -4.4); g.lineTo(5.4, -0.4); g.lineTo(-5.4, 0); g.lineTo(-6.8, -4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c4bfb2'; g.beginPath(); g.moveTo(-4.6, -7); g.lineTo(2, -7.4); g.lineTo(0, -5.6); g.lineTo(-4.6, -5.2); g.closePath(); g.fill();
+      g.strokeStyle = '#c4b464'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, -8.2); g.lineTo(2, 0); g.moveTo(2, -8.4); g.lineTo(-2, 0.2); g.moveTo(-1.6, 2); g.lineTo(1.6, 2); g.moveTo(-1.6, 3.6); g.lineTo(1.6, 3.6); g.stroke();
+      g.fillStyle = '#9a7450'; g.fillRect(-0.8, 5.6, 0.8, 3);
+      g.restore();
+      break;
+    case 'wrap':
+      // hide wrap: a rolled tan hide strip tied with reed, one end trailing
+      g.fillStyle = '#b08a5e'; g.beginPath(); g.moveTo(-5, 3); g.lineTo(-9, 7.5); g.lineTo(-5, 8.5); g.lineTo(-1, 3.5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c49a6a'; g.beginPath(); g.roundRect(-7, -5, 13, 9, 3); g.fill(); g.stroke();
+      g.fillStyle = '#e8cfa0'; g.fillRect(-6, -3.6, 3, 1);
+      g.fillStyle = '#d8b88a'; g.beginPath(); g.ellipse(6, -0.5, 2.6, 4.5, 0, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = '#7a5c40'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(6, -0.5, 1.2, 2.4, 0, 0, TAU); g.stroke();
+      g.fillStyle = '#c4b464'; g.strokeStyle = INK;
+      for (const tx of [-4.2, 1]) { g.fillRect(tx, -5.4, 1.8, 9.8); g.strokeRect(tx, -5.4, 1.8, 9.8); }
+      break;
     default:
       g.fillStyle = '#888'; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill();
   }

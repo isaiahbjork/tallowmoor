@@ -4,8 +4,8 @@
 
 import { generateMoor, terrainAt, makeRng, CAMP } from './moor.js';
 import { makeClock, readClock, makeWeather, stepWeather, drawRain, drawFog, drawClouds, NIGHTS_TO_SURVIVE } from './sky.js';
-import { makePack, addItem, RECIPES, craft, countOf, ITEMS } from './crafting.js';
-import { makeStructure, stepStructures, lightsOf, feedHearth, fillLantern, loadRack, emptyRack, STRUCTURES, BUILD_ORDER, canAfford, payFor, placementOk, useSnare, useBarrel, feedBrazier } from './building.js';
+import { makePack, addItem, RECIPES, CRAFT_PAGE, craft, countOf, ITEMS } from './crafting.js';
+import { makeStructure, stepStructures, lightsOf, feedHearth, fillLantern, loadRack, emptyRack, STRUCTURES, BUILD_ORDER, canAfford, payFor, placementOk, useSnare, useBarrel, feedBrazier, FUEL } from './building.js';
 import { makeSurvivor, stepSurvivor } from './survivor.js';
 import { stepCreatures, stepSpawner } from './creatures.js';
 import { stepFx, drawParticles, drawPops, popText } from './combat.js';
@@ -133,8 +133,11 @@ function handleKeys(game) {
   if (inp.pressed('KeyC')) { ui.craftOpen = !ui.craftOpen; ui.buildOpen = false; ui.buildKind = null; }
   if (inp.pressed('KeyB')) { ui.buildOpen = !ui.buildOpen; ui.craftOpen = false; ui.buildKind = null; }
   const digit = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => inp.pressed(`Digit${d}`));
-  if (ui.craftOpen && digit && digit <= RECIPES.length) {
-    const r = craft(game.pack, RECIPES[digit - 1], !!hud.nearestHearth(game, 70));
+  const pages = Math.ceil(RECIPES.length / CRAFT_PAGE);
+  if (ui.craftOpen && (inp.pressed('KeyQ') || inp.pressed('Tab'))) { ui.craftPage = ((ui.craftPage || 0) + 1) % pages; sfx('craft'); }
+  const ci = (ui.craftPage || 0) * CRAFT_PAGE + (digit || 0) - 1;
+  if (ui.craftOpen && digit && ci < RECIPES.length) {
+    const r = craft(game.pack, RECIPES[ci], !!hud.nearestHearth(game, 70));
     popText(game, game.player.x, game.player.y - 36, r.why, r.ok ? '#a9d38a' : '#ff8a70');
     if (r.ok) { game.stats.crafted++; sfx('craft'); } else sfx('deny');
   } else if (ui.buildOpen && digit && digit <= BUILD_ORDER.length) {
@@ -151,7 +154,7 @@ function handleKeys(game) {
     const h = nearest(game, ['hearth'], 70);
     if (h) {
       const used = feedHearth(game.pack, h);
-      if (used) { game.stats.fed++; sfx('feed'); popText(game, h.x, h.y - 40, `+${used === 'drypeat' ? 120 : used === 'wood' ? 40 : 14} s FIRE`, '#ffcf6a'); }
+      if (used) { game.stats.fed++; sfx('feed'); popText(game, h.x, h.y - 40, `+${FUEL[used] || 14} s FIRE`, '#ffcf6a'); }
       else popText(game, h.x, h.y - 40, 'NO FUEL IN THE PACK', '#ff8a70');
     }
   }

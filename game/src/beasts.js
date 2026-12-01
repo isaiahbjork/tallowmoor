@@ -334,7 +334,7 @@ export function beastHit(game, c, tool) {
     burst(game, c.x, c.y - 20, 'wisp', 6);
     if (c.dead) return;
     if (tool === 'torch' && c.state !== 'sink') { c.state = 'sink'; c.cool = 5; popText(game, c.x, c.y - 56, 'SHE SINKS FROM THE FLAME', '#c8f0a0'); }
-    else if (tool === 'spear' && (c.state === 'grab' || c.state === 'reach')) { const held = c.state === 'grab'; c.state = 'recoil'; c.timer = 0.7; c.cool = 1.4; if (held) popText(game, c.x, c.y - 56, 'SHE LETS GO', '#c8f0a0'); }
+    else if ((tool === 'spear' || tool === 'hspear') && (c.state === 'grab' || c.state === 'reach')) { const held = c.state === 'grab'; c.state = 'recoil'; c.timer = 0.7; c.cool = 1.4; if (held) popText(game, c.x, c.y - 56, 'SHE LETS GO', '#c8f0a0'); }
     else if (c.state === 'lurk') { c.state = 'rise'; c.timer = 0.4; }
     return;
   }

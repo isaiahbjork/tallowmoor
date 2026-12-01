@@ -3,7 +3,7 @@
 // threats on it, the eight-slot pack, the hearth card that states the fire-or-wall trade, callouts on
 // every threat and edge arrows for the ones still out of sight, banners, and the craft and build boards.
 
-import { ITEMS, RECIPES, PACK_SLOTS, canCraft, costText, countOf } from './crafting.js';
+import { ITEMS, RECIPES, CRAFT_PAGE, PACK_SLOTS, canCraft, costText, countOf } from './crafting.js';
 import { STRUCTURES, BUILD_ORDER, canAfford, hearthRadius, FUEL } from './building.js';
 import { clockLabel, windCompass, NIGHTS_TO_SURVIVE } from './sky.js';
 import { drawIcon } from './art.js';
@@ -522,12 +522,16 @@ export function drawControls(g, view) {
 
 /** The craft board (C): every recipe with its icon, cost and what it saves; number keys make one. */
 export function drawCraftBoard(g, game, view) {
-  const w = 300, rowH = 28, h = 40 + RECIPES.length * rowH + 22, x = view.w - w - 10, y = 146;
+  const pages = Math.ceil(RECIPES.length / CRAFT_PAGE), pg = (game.ui.craftPage || 0) % pages;
+  const list = RECIPES.slice(pg * CRAFT_PAGE, pg * CRAFT_PAGE + CRAFT_PAGE);
+  const w = 300, rowH = 28, h = 40 + CRAFT_PAGE * rowH + 22, x = view.w - w - 10, y = 146;
   panel(g, x, y, w, h, 0.93);
   text(g, 'Craft', x + 14, y + 26, SERIF(800, 20), CREAM);
-  text(g, 'every recipe spends one thing to save another', x + w - 14, y + 25, SERIF(500, 10, true), GOLD, 'right');
+  g.font = SERIF(800, 20); const tw = g.measureText('Craft').width;
+  text(g, `${RECIPES.length} RECIPES · PAGE ${pg + 1}/${pages}`, x + 22 + tw, y + 24, F(700, 9.5), DIM);
+  for (let k = 0; k < pages; k++) { g.fillStyle = k === pg ? GOLD : 'rgba(233,180,92,0.3)'; g.beginPath(); g.arc(x + w - 18 - (pages - 1 - k) * 11, y + 21, 3.2, 0, Math.PI * 2); g.fill(); }
   const near = !!nearestHearth(game, 70);
-  RECIPES.forEach((r, i) => {
+  list.forEach((r, i) => {
     const ry = y + 40 + i * rowH;
     const ok = canCraft(game.pack, r, near);
     g.fillStyle = ok ? 'rgba(233,180,92,0.12)' : 'rgba(0,0,0,0.2)'; g.beginPath(); g.roundRect(x + 10, ry, w - 20, rowH - 4, 3); g.fill();
@@ -538,7 +542,7 @@ export function drawCraftBoard(g, game, view) {
     text(g, costText(r.cost), x + w - 18, ry + 12, F(700, 11), ok ? CREAM : '#e08a70', 'right');
     if (r.hearth) text(g, near ? 'AT THE HEARTH ✓' : 'NEEDS THE HEARTH', x + w - 18, ry + 23, F(600, 9), near ? '#a9d38a' : '#e08a70', 'right');
   });
-  text(g, `PRESS 1–${RECIPES.length} TO MAKE ONE · C CLOSES`, x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
+  text(g, `PRESS 1–${list.length} TO MAKE ONE · Q NEXT PAGE · C CLOSES`, x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
 }
 
 /** The build board (B): the five structures; pick one and place its ghost with the mouse. */
@@ -559,6 +563,17 @@ export function drawBuildBoard(g, game, view) {
   text(g, `PRESS 1–${BUILD_ORDER.length} · CLICK TO PLACE · R TURN · RIGHT-CLICK CANCELS`, x + w / 2, y + h - 8, F(600, 9.5), DIM, 'center');
 }
 
+/** Sixteen marks a run can earn, each read off what the keeper actually did. */
+export function keeperMarks(game, won) {
+  const s = game.stats, p = game.player, filled = game.pack.slots.filter(Boolean).length;
+  return [
+    ['FIRST FIRE', s.fed >= 1], ['STOKER', s.fed >= 25], ['RINGWRIGHT', s.built >= 6], ['MASON', s.built >= 14],
+    ['HOUNDBANE', s.hounds >= 10], ['PACKBREAKER', s.hounds >= 30], ['WRAITHCUTTER', s.wraiths >= 1], ['UNMAKER', s.wraiths >= 6],
+    ['HANDWORK', s.crafted >= 10], ['TINKER', s.crafted >= 30], ['MOOR-FED', s.gathered >= 100], ['CUTTER', s.gathered >= 250],
+    ['ALPHA FELLED', !!s.alpha], ['SEVEN DAWNS', won], ['HALE', won && p.hp >= 70], ['FULL PACK', filled >= 8],
+  ];
+}
+
 /** Title, pause, death and dawn screens. */
 export function drawScreen(g, game, view, kind) {
   g.fillStyle = kind === 'title' ? 'rgba(10,8,14,0.35)' : 'rgba(10,8,14,0.6)';
@@ -576,7 +591,7 @@ export function drawScreen(g, game, view, kind) {
   } else {
     // the run's ledger: how it ended, then eight tiles of what the keeper did
     const won = kind === 'won', s = game.stats, day = game.clockNow.day;
-    const w = 540, h = 262, x = cx - w / 2, y = cy - h / 2 - 6;
+    const w = 540, h = 318, x = cx - w / 2, y = cy - h / 2 - 6;
     panel(g, x, y, w, h, 0.93);
     text(g, won ? 'RESCUED AT THE SEVENTH DAWN · THE RUN IS KEPT' : `THE MOOR KEPT YOU · NIGHT ${day} OF ${NIGHTS_TO_SURVIVE}`, cx, y + 24, F(700, 11), won ? GOLD : RED, 'center');
     outlined(g, won ? 'The Seventh Dawn' : 'The Moor Keeps You', cx, y + 64, SERIF(900, 40), won ? '#ffe2a0' : CREAM, 'center', 5);
@@ -592,6 +607,18 @@ export function drawScreen(g, game, view, kind) {
       g.strokeStyle = 'rgba(233,180,92,0.3)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx + 0.5, ty + 0.5, tw - 1, 47, 4); g.stroke();
       text(g, String(v), tx + tw / 2, ty + 27, SERIF(800, String(v).length > 6 ? 15 : 21), i === 3 && s.alpha ? '#ff8a6a' : CREAM, 'center');
       text(g, label, tx + tw / 2, ty + 41, F(700, 8.5), DIM, 'center');
+    });
+    // the keeper's marks: what this run earned, out of every mark the moor gives
+    const marks = keeperMarks(game, won), got = marks.filter((m) => m[1]).length;
+    const my = y + 222;
+    text(g, `KEEPER'S MARKS · ${got} OF ${marks.length}`, x + 20, my, F(700, 10), GOLD);
+    const mw = (w - 40) / 8;
+    marks.forEach(([name, ok], i) => {
+      const mx = x + 20 + (i % 8) * mw + mw / 2, mty = my + 18 + Math.floor(i / 8) * 26;
+      g.beginPath(); g.arc(mx - mw / 2 + 8, mty - 3, 5, 0, Math.PI * 2);
+      g.fillStyle = ok ? '#e9b45c' : 'rgba(0,0,0,0.4)'; g.fill();
+      g.strokeStyle = ok ? '#ffe2a0' : 'rgba(233,180,92,0.35)'; g.lineWidth = 1; g.stroke();
+      text(g, name, mx - mw / 2 + 16, my + 18 + Math.floor(i / 8) * 26, F(700, 8), ok ? CREAM : 'rgba(243,232,210,0.35)');
     });
     text(g, 'PRESS ENTER TO KEEP THE MOOR AGAIN', cx, y + h - 16, F(700, 11), GOLD, 'center');
   }

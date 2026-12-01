@@ -109,7 +109,12 @@ export function drawAlmanac(g, game, view) {
     text(g, name, rx + 21, y + 9, F(700, 10), CREAM);
     text(g, cost, rx + rw, y + 9, F(600, 8.5), DIM, 'right');
     if (rh >= 24) text(g, why, rx + 21, y + 19, SERIF(500, 8, true), GOLD);
-    else { g.font = F(700, 10); text(g, why, rx + 27 + g.measureText(name).width, y + 9, SERIF(500, 8, true), GOLD); }
+    else {
+      g.font = F(700, 10); const nw = g.measureText(name).width;
+      g.font = F(600, 8.5); const cw = g.measureText(cost).width;
+      g.font = SERIF(500, 8, true); const ww = g.measureText(why).width;
+      if (27 + nw + ww + 8 + cw <= rw) text(g, why, rx + 27 + nw, y + 9, SERIF(500, 8, true), GOLD);
+    }
   };
   heading(g, `CRAFT · ${RECIPES.length} RECIPES, EACH SPENDS TO SAVE`, rx, by, rw);
   RECIPES.forEach((r, i) => line(r.out, ITEMS[r.out].name, r.why, costText(r.cost) + (r.hearth ? ' @ FIRE' : ''), by + 10 + i * rh));

@@ -24,7 +24,7 @@ export const STRUCTURES = {
 // digits 1–8 pick these in build mode; the brazier is defined but has no slot left
 export const BUILD_ORDER = ['palisade', 'stakes', 'lantern', 'rack', 'hearth', 'thorns', 'snare', 'barrel'];
 
-export const FUEL = { wood: 40, drypeat: 120, peat: 14 };
+export const FUEL = { wood: 40, drypeat: 120, peat: 14, brick: 70, bundle: 150 };
 export const HEARTH_MAX = 300;
 export const BARREL_MAX = 4, BARREL_FILL = 12, BRAZIER_R = 95;
 
@@ -76,7 +76,7 @@ export function placementOk(game, kind, x, y) {
 
 /** Feed the nearest hearth from the pack: dry peat first (it burns longest), then wood, then wet peat. */
 export function feedHearth(pack, h) {
-  for (const id of ['drypeat', 'wood', 'peat']) {
+  for (const id of ['drypeat', 'brick', 'wood', 'bundle', 'peat']) {
     if (countOf(pack, id) > 0 && h.fuel < HEARTH_MAX - 10) {
       takeItem(pack, id, 1);
       h.fuel = Math.min(HEARTH_MAX, h.fuel + FUEL[id]);

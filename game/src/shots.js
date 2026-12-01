@@ -7,7 +7,7 @@ import { makeStructure } from './building.js';
 import { makeCreature } from './creatures.js';
 import { addItem } from './crafting.js';
 import { hitCreature, popText, burst } from './combat.js';
-import { gatherFrom } from './survivor.js';
+import { gatherFrom, scoopWater } from './survivor.js';
 import { DAY_LENGTH } from './sky.js';
 import { stepChart } from './chart.js';
 import { setupBossShot } from './blackmuzzle.js';
@@ -220,6 +220,52 @@ SCENES.boss = (game, api) => {
   if (hit) { hit.x = boss.x + 66; hit.y = boss.y - 14; }
   game.parts = game.parts.filter((q) => !['#7a1e1e', '#a33a2a', '#3a1010'].includes(q.c));
   api.banner(game, 'The Last Night', 'OLD BLACKMUZZLE LEADS THE PACK · NO TORCH TURNS HIM · THE STAKES AND THE SPEAR WILL', '#ffb090', 6);
+  game.banner.t = 1.2;
+  game.hint = '';
+};
+
+/** Dusk on day six in hard frost: the Black Pools frozen white, the keeper breaking the ice for water
+ *  with the axe while two hounds come across the ice that used to guard the camp's flank. */
+SCENES.frost = (game, api) => {
+  at(game, 6, 0.6);
+  const p = game.player;
+  const bank = game.world.nodes
+    .filter((n) => n.kind === 'peatbank' && !n.dead && Math.hypot(n.x - CAMP.x, n.y - CAMP.y) < 1100 && n.y > 300)
+    .map((n) => ({ n, e: game.terrain(n.x, n.y).e }))
+    .sort((a, b) => a.e - b.e)[0].n;
+  // the nearest open pool to that bank, and the shore just short of it
+  let wpt = null;
+  for (let r = 20; r < 500 && !wpt; r += 8) for (let a = 0; a < Math.PI * 2; a += 0.15) {
+    const x = bank.x + Math.cos(a) * r, y = bank.y + Math.sin(a) * r;
+    if (game.terrain(x, y).band === 'water') { wpt = { x, y, a }; break; }
+  }
+  let sx = wpt.x, sy = wpt.y;
+  for (let k = 0; k < 80 && game.terrain(sx, sy).band === 'water'; k++) { sx -= Math.cos(wpt.a) * 4; sy -= Math.sin(wpt.a) * 4; }
+  p.x = sx - Math.cos(wpt.a) * 10; p.y = sy - Math.sin(wpt.a) * 10;
+  p.hp = 74; p.hunger = 58; p.thirst = 21; p.warmth = 46; p.stamina = 62;
+  const w = game.weather;
+  w.rain = w.rainTarget = 0; w.fog = w.fogTarget = 0.16; w.wind = 14; w.windA = 0.4; w.nextShift = 999;
+  fillPack(game, [['axe', 1], ['cloak', 1], ['hotstone', 1], ['stew', 1], ['torch', 1, { burn: 60 }], ['brick', 3], ['wood', 4]], 0);
+  // a lantern left burning on the shore: the only light out here
+  const lan = makeStructure('lantern', p.x - Math.cos(wpt.a) * 34 + 30, p.y - Math.sin(wpt.a) * 34); lan.fuel = 70; game.structures.push(lan);
+  game.camBias = { x: 60, y: -25 };
+  game.mode = 'play'; game.shotMode = true; game.camSnap = true; game.lastPhase = 'NIGHT'; game.spawnTimer = 999;
+  for (let i = 0; i < 6; i++) api.step(game, 1 / 60);
+  // two hounds out on the ice, coming straight over what was water
+  // kept in the open middle of the frame, clear of the pack bar and the threat board
+  const ice = [];
+  for (let dy = -30; dy <= 90 && ice.length < 2; dy += 10) for (let dx = 250; dx >= -330 && ice.length < 2; dx -= 20) {
+    const x = p.x + dx, y = p.y + dy;
+    if (Math.hypot(dx, dy) > 110 && game.terrain(x, y).band === 'water' && ice.every((q) => Math.hypot(q.x - x, q.y - y) > 120)) ice.push({ x, y });
+  }
+  for (const q of ice) hound(game, q.x, q.y, 'prowl', { face: Math.atan2(p.y - q.y, p.x - q.x), intent: 'ACROSS THE ICE' });
+  game.mouseWorld = { x: wpt.x, y: wpt.y };
+  p.aim = Math.atan2(wpt.y - p.y, wpt.x - p.x);
+  scoopWater(game, game.pack.slots[0]);
+  p.swing = 0.12; p.swingDir = p.aim;
+  for (let i = 0; i < 4; i++) api.step(game, 1 / 60);
+  for (const c of game.creatures) if (c.kind === 'hound') c.intent = 'COMING OVER THE ICE';
+  api.banner(game, 'Night 6 · Hard Frost', 'THE BLACK POOLS HOLD · THE HOUNDS CROSS WHERE THE WATER KEPT THEM OFF', '#bfe0ff', 6);
   game.banner.t = 1.2;
   game.hint = '';
 };
